@@ -1,0 +1,274 @@
+/* The live visitor count (VisitorBadge.jsx): a small glass pill in the bottom-right
+   corner, its breakdown opening above it. Below the dialogs and the top bar. */
+.vb {
+  position: fixed;
+  z-index: 5;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  font-family: var(--sans);
+  pointer-events: none;
+}
+
+.vb > * {
+  pointer-events: auto;
+}
+
+.vb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid rgba(229, 184, 73, 0.45);
+  border-radius: 999px;
+  background: rgba(24, 16, 10, 0.72);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  color: var(--cream);
+  font: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  opacity: 0.82;
+  transition: opacity 0.2s, border-color 0.2s;
+}
+
+.vb-pill:hover,
+.vb.is-open .vb-pill {
+  opacity: 1;
+  border-color: #e5b849;
+}
+
+.vb-pill:focus-visible {
+  outline: 2px solid #ffe7a3;
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+.vb-pill svg {
+  color: var(--gold);
+}
+
+.vb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6fd38b;
+  box-shadow: 0 0 0 0 rgba(111, 211, 139, 0.6);
+  animation: vb-pulse 2.4s infinite;
+}
+
+@keyframes vb-pulse {
+  70% {
+    box-shadow: 0 0 0 6px rgba(111, 211, 139, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(111, 211, 139, 0);
+  }
+}
+
+.vb-pop {
+  display: flex;
+  flex-direction: column;
+  width: min(340px, calc(100vw - 28px));
+  max-height: min(480px, calc(100dvh - 120px));
+  overflow: hidden;
+  border: 1px solid rgba(229, 184, 73, 0.4);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(40, 26, 15, 0.96), rgba(22, 14, 8, 0.97));
+  backdrop-filter: blur(10px);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7);
+  color: var(--text);
+  animation: vb-in 0.18s ease-out;
+}
+
+@keyframes vb-in {
+  from {
+    transform: translateY(6px);
+  }
+}
+
+.vb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 6px;
+}
+
+.vb-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--gold-hi);
+}
+
+.vb-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.vb-close:hover,
+.vb-close:focus-visible {
+  background: rgba(229, 184, 73, 0.14);
+  color: var(--gold-hi);
+}
+
+.vb-totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px 14px 10px;
+}
+
+.vb-totals p {
+  display: grid;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(229, 184, 73, 0.22);
+  border-radius: 10px;
+  background: rgba(229, 184, 73, 0.06);
+}
+
+.vb-totals strong {
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--gold-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.vb-totals span {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.vb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 14px 8px;
+}
+
+.vb-tabs button {
+  padding: 3px 9px;
+  border: 1px solid rgba(229, 184, 73, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.vb-tabs button.is-on {
+  border-color: #e5b849;
+  background: rgba(229, 184, 73, 0.18);
+  color: var(--gold-hi);
+}
+
+.vb-sep {
+  width: 1px;
+  margin: 2px 4px;
+  background: rgba(229, 184, 73, 0.3);
+}
+
+.vb-body {
+  flex: 1;
+  min-height: 60px;
+  overflow-y: auto;
+  padding: 0 14px;
+  overscroll-behavior: contain;
+}
+
+.vb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.vb-table th {
+  position: sticky;
+  top: 0;
+  padding: 6px 0;
+  background: rgba(30, 20, 12, 0.98);
+  color: var(--gold);
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.vb-table td {
+  padding: 6px 0;
+  border-top: 1px solid rgba(255, 240, 220, 0.08);
+  color: var(--cream);
+}
+
+.vb-num {
+  width: 3em;
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.vb-note {
+  margin: 0;
+  padding: 8px 14px 12px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-mute);
+}
+
+@media (max-width: 640px) {
+  .vb-pill {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-dot,
+  .vb-pop {
+    animation: none;
+  }
+}
+
+/* a room's open side panel holds the bottom-right corner: the pill sits in the
+   empty left end of the panel's footer, beside its "Return to the hallway" button */
+body:has(.room-panel:not(.is-collapsed)) .vb {
+  z-index: 6; /* over the panel, which comes later in the page */
+  right: auto;
+  left: calc(100vw - min(520px, (100vw - var(--sidebar-w)) * 0.44));
+  bottom: 34px;
+}
+
+@media (max-width: 1023px) {
+  body:has(.room-panel:not(.is-collapsed)) .vb {
+    left: calc(100vw - min(520px, 100vw * 0.44));
+  }
+}
+
+/* (on a phone the panel's footer has no room to spare) */
+@media (max-width: 640px) {
+  body:has(.room-panel:not(.is-collapsed)) .vb {
+    display: none;
+  }
+}
+
+/* the breakdown opens to the right of the pill there, inside the panel */
+body:has(.room-panel:not(.is-collapsed)) .vb {
+  align-items: flex-start;
+}

@@ -1,0 +1,575 @@
+/* The Audio Books room (AudioBooksRoom.jsx). Every length on the stage is in
+   pixels of the 1672 × 941 design reference, times --u. */
+
+.ab {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  container-type: size;
+  /* past the stage (on a short screen): the golden wall above, the floor below */
+  background: linear-gradient(180deg, #e9c27a 0%, #c99a52 48%, #1c140e 52%, #0e0a07 100%);
+  color: #f6e6c6;
+  font-family: var(--sans);
+  animation: ab-settle 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ab-settle {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+
+.ab [lang='ta'] {
+  font-family: 'Noto Sans Tamil', 'Nirmala UI', sans-serif;
+}
+
+.ab-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ab-stage {
+  /* fitted to the room's height; the outer marble walls (118 px each side) may crop */
+  --u: min(calc(100cqh / 941), calc(100cqw / 1436));
+  /* centred on the room, overflowing it equally on both sides */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u) * 1672);
+  height: calc(var(--u) * 941);
+  transform: translate(-50%, -50%);
+}
+
+.ab-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* --- the category pills ------------------------------------------------------- */
+
+.ab-pill {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 12);
+  padding: 0 calc(var(--u) * 14);
+  border: calc(var(--u) * 2) solid #c99a45;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #4a2c14 0%, #2e1a0b 60%, #241408 100%);
+  box-shadow: inset 0 calc(var(--u) * 1) 0 rgba(255, 220, 150, 0.25), 0 calc(var(--u) * 4) calc(var(--u) * 10) rgba(60, 30, 6, 0.35);
+  color: #f3dca4;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  animation: ab-down 0.42s 0.1s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.ab-pill:hover:not(.is-active) {
+  filter: brightness(1.15);
+  box-shadow: inset 0 calc(var(--u) * 1) 0 rgba(255, 220, 150, 0.3), 0 0 calc(var(--u) * 14) rgba(255, 200, 100, 0.55);
+}
+
+.ab-pill.is-active {
+  border-color: #fff0c0;
+  background: radial-gradient(ellipse 80% 70% at 50% 30%, #fff4c8 0%, #f6d77c 45%, #e0a93a 100%);
+  box-shadow: 0 0 calc(var(--u) * 18) rgba(255, 210, 110, 0.85), inset 0 calc(var(--u) * -3) calc(var(--u) * 6) rgba(160, 100, 20, 0.35);
+  color: #2a1606;
+}
+
+.ab-pill-icon {
+  flex: none;
+  width: calc(var(--u) * 26);
+  height: calc(var(--u) * 26);
+  color: #e8b54c;
+}
+
+.ab-pill.is-active .ab-pill-icon {
+  color: #2a1606;
+}
+
+.ab-pill-text {
+  display: grid;
+  justify-items: center;
+  line-height: 1.15;
+}
+
+.ab-pill-en {
+  font-family: 'Noto Serif', Georgia, serif;
+  font-size: calc(var(--u) * 17);
+  font-weight: 600;
+}
+
+.ab-pill.is-active .ab-pill-en {
+  font-size: calc(var(--u) * 21);
+  font-weight: 700;
+}
+
+.ab-pill-ta {
+  font-size: calc(var(--u) * 12.5);
+  font-weight: 600;
+}
+
+/* --- the carousel ------------------------------------------------------------------ */
+
+/* the glowing golden tray behind the cards */
+.ab-tray {
+  position: absolute;
+  border: calc(var(--u) * 2) solid rgba(255, 214, 130, 0.9);
+  border-radius: calc(var(--u) * 46);
+  background: linear-gradient(180deg, rgba(255, 236, 190, 0.55) 0%, rgba(240, 200, 120, 0.5) 60%, rgba(210, 160, 80, 0.55) 100%);
+  box-shadow:
+    0 0 calc(var(--u) * 22) rgba(255, 190, 90, 0.75),
+    inset 0 0 calc(var(--u) * 26) rgba(255, 226, 160, 0.6);
+  pointer-events: none;
+}
+
+.ab-card {
+  position: absolute;
+  /* (a button centres its content: the titles start at the top) */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  overflow: hidden;
+  padding: 0;
+  border: calc(var(--u) * 2.5) solid #e6b65a;
+  border-radius: calc(var(--u) * 20);
+  background: linear-gradient(180deg, #3a2412 0%, #5a3a1c 40%, #6e4a24 100%);
+  box-shadow:
+    0 0 0 calc(var(--u) * 1) rgba(110, 60, 10, 0.7),
+    0 0 calc(var(--u) * 16) rgba(255, 196, 92, 0.65),
+    inset 0 0 calc(var(--u) * 18) rgba(0, 0, 0, 0.4);
+  color: #f8ead0;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+  animation: ab-rise 0.44s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.ab-cards [role='listitem']:nth-child(1) .ab-card { animation-delay: 0.2s; }
+.ab-cards [role='listitem']:nth-child(2) .ab-card { animation-delay: 0.235s; }
+.ab-cards [role='listitem']:nth-child(3) .ab-card { animation-delay: 0.27s; }
+.ab-cards [role='listitem']:nth-child(4) .ab-card { animation-delay: 0.305s; }
+
+.ab-card:hover,
+.ab-card:focus-visible {
+  z-index: 2;
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 0 calc(var(--u) * 1) rgba(110, 60, 10, 0.7),
+    0 0 calc(var(--u) * 28) rgba(255, 210, 110, 0.95),
+    inset 0 0 calc(var(--u) * 18) rgba(0, 0, 0, 0.35);
+  transform: translateY(calc(var(--u) * -6));
+  outline: none;
+}
+
+.ab-card.is-playing {
+  border-color: #fff0c0;
+}
+
+/* the artwork across the card's lower half, fading up into the dark */
+.ab-card-art {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 58%;
+  background-position: center 65%;
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 38%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 38%);
+}
+
+.ab-card-art.is-manuscript { background-image: url('/ui/audio-room/art-manuscript.jpg'); }
+.ab-card-art.is-forest { background-image: url('/ui/audio-room/art-forest.jpg'); }
+.ab-card-art.is-blossoms { background-image: url('/ui/audio-room/art-blossoms.jpg'); }
+.ab-card-art.is-madurai { background-image: url('/ui/audio-room/art-madurai.jpg'); }
+
+.ab-card-text {
+  position: relative;
+  display: grid;
+  padding: calc(var(--u) * 14) calc(var(--u) * 16) 0;
+  text-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, 0.55);
+}
+
+.ab-card-en1 {
+  font-family: 'Noto Serif', Georgia, serif;
+  font-size: calc(var(--u) * 22);
+  font-weight: 600;
+  line-height: 1.15;
+  color: #fff3dc;
+}
+
+.ab-card-en2 {
+  padding-left: calc(var(--u) * 6);
+  overflow: hidden;
+  font-family: 'Noto Serif', Georgia, serif;
+  font-size: calc(var(--u) * 16);
+  line-height: 1.3;
+  color: #fbe8c6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ab-card-ta1 {
+  margin-top: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 15.5);
+  font-weight: 500;
+  line-height: 1.3;
+  color: #f6d998;
+}
+
+.ab-card-ta2 {
+  padding-left: calc(var(--u) * 14);
+  overflow: hidden;
+  font-size: calc(var(--u) * 13.5);
+  line-height: 1.35;
+  color: #f0cf88;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ab-card-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 14);
+  padding: calc(var(--u) * 14) 0 calc(var(--u) * 12);
+  /* a dark wash under the icons, so they read on the brightest artwork */
+  background: radial-gradient(ellipse 46% 90% at 50% 70%, rgba(30, 16, 6, 0.7), rgba(30, 16, 6, 0) 100%);
+  color: #f6cf6a;
+  filter: drop-shadow(0 0 calc(var(--u) * 4) rgba(255, 200, 90, 0.8));
+}
+
+.ab-card-foot > svg:first-child {
+  width: calc(var(--u) * 22);
+  height: calc(var(--u) * 22);
+}
+
+.ab-wave {
+  width: calc(var(--u) * 66);
+  height: calc(var(--u) * 20);
+  fill: currentColor;
+}
+
+.ab-card.is-playing .ab-wave rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ab-bar 0.9s ease-in-out infinite alternate;
+}
+
+.ab-card.is-playing .ab-wave rect:nth-child(3n) { animation-delay: -0.3s; }
+.ab-card.is-playing .ab-wave rect:nth-child(3n + 1) { animation-delay: -0.6s; }
+
+@keyframes ab-bar {
+  from {
+    transform: scaleY(0.35);
+  }
+}
+
+.ab-card-no {
+  position: absolute;
+  top: calc(var(--u) * 10);
+  right: calc(var(--u) * 12);
+  font-family: 'Cinzel', serif;
+  font-size: calc(var(--u) * 11);
+  font-weight: 700;
+  color: rgba(246, 207, 106, 0.75);
+}
+
+.ab-arrow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: calc(var(--u) * 2.5) solid #e6b65a;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #5a3a1c, #2a1608);
+  box-shadow: 0 0 calc(var(--u) * 14) rgba(255, 196, 92, 0.7);
+  color: #fbe3a4;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.ab-arrow svg {
+  width: 55%;
+  height: 55%;
+}
+
+.ab-arrow:hover:not(:disabled) {
+  transform: scale(1.08);
+  box-shadow: 0 0 calc(var(--u) * 22) rgba(255, 210, 110, 0.95);
+}
+
+.ab-arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* --- the pedestal ------------------------------------------------------------------ */
+
+.ab-pedestal {
+  position: absolute;
+  z-index: 3;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 18) rgba(0, 0, 0, 0.45));
+}
+
+/* a warm pool on the floor under the rings, pulsing while a recording plays */
+.ab-rings {
+  position: absolute;
+  z-index: 2;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 200, 100, 0.32), rgba(255, 170, 60, 0.12) 60%, transparent 100%);
+  pointer-events: none;
+}
+
+.ab.is-playing .ab-rings {
+  box-shadow: 0 0 calc(var(--u) * 30) rgba(255, 196, 92, 0.6), inset 0 0 calc(var(--u) * 24) rgba(255, 210, 120, 0.8);
+  animation: ab-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes ab-pulse {
+  50% {
+    opacity: 0.55;
+    transform: scale(1.04);
+  }
+}
+
+/* --- the equalizers: the header's waveforms and the pedestal's two banks ------- */
+
+.ab-eq {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ab-eq > span {
+  position: absolute;
+  z-index: 3;
+  border-radius: 999px 999px 2px 2px;
+  background: linear-gradient(to top, #d4942a, #ffe999 70%, #ffffff);
+  box-shadow: 0 0 calc(var(--u) * 10) rgba(255, 200, 90, 0.75);
+}
+
+/* the header's bars swell from their middle, as painted */
+.ab-eq-head {
+  border-radius: 999px;
+  background: linear-gradient(to top, #d4942a, #ffe999 50%, #d4942a);
+  box-shadow: 0 0 calc(var(--u) * 6) rgba(255, 200, 90, 0.6);
+  transform-origin: center;
+}
+
+/* the pedestal's bars grow from the floor, with their reflection in the marble */
+.ab-eq-bar {
+  transform-origin: bottom center;
+}
+
+.ab-eq-bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + var(--u) * 2);
+  height: 55%;
+  border-radius: 2px 2px 999px 999px;
+  background: linear-gradient(to bottom, rgba(255, 220, 130, 0.38), rgba(212, 148, 42, 0));
+  filter: blur(calc(var(--u) * 0.8));
+}
+
+/* while a recording plays: a multi-peak rhythm, each bar at its own pace */
+.ab-eq.is-playing > span {
+  animation: ab-eq var(--d, 0.8s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+/* and when sound comes through the analyser, its frequencies drive the bars */
+.ab-eq.is-live > span {
+  animation: none;
+}
+
+@keyframes ab-eq {
+  0% {
+    transform: scaleY(0.35);
+  }
+  20% {
+    transform: scaleY(1.12);
+  }
+  40% {
+    transform: scaleY(0.6);
+  }
+  60% {
+    transform: scaleY(1.28);
+  }
+  80% {
+    transform: scaleY(0.48);
+  }
+  100% {
+    transform: scaleY(0.92);
+  }
+}
+
+/* the medallion: the play button */
+.ab-medal {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: box-shadow 0.25s ease;
+}
+
+.ab-medal:hover,
+.ab-medal:focus-visible {
+  box-shadow: 0 0 calc(var(--u) * 34) rgba(255, 214, 120, 0.85);
+  outline: none;
+}
+
+.ab.is-playing .ab-medal {
+  animation: ab-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes ab-glow {
+  50% {
+    box-shadow: 0 0 calc(var(--u) * 40) rgba(255, 214, 120, 0.9);
+  }
+}
+
+/* while playing, a pause sign over the painted play triangle */
+.ab-medal-pause {
+  display: grid;
+  place-items: center;
+  width: 46%;
+  height: 46%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #4a2c14 0%, #3a2210 70%, rgba(58, 34, 16, 0) 100%);
+  color: #f6cf6a;
+  filter: drop-shadow(0 0 calc(var(--u) * 6) rgba(255, 200, 90, 0.9));
+}
+
+.ab-medal-pause svg {
+  width: 62%;
+  height: 62%;
+}
+
+/* --- the bottom bar ---------------------------------------------------------------- */
+
+.ab-bar {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--u) * 6) 0 calc(var(--u) * 20);
+  border: calc(var(--u) * 1.5) solid rgba(201, 154, 69, 0.85);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(46, 28, 14, 0.92), rgba(26, 16, 8, 0.92));
+  box-shadow: 0 0 calc(var(--u) * 12) rgba(255, 190, 90, 0.25);
+  font-size: calc(var(--u) * 14.5);
+  font-weight: 500;
+  animation: ab-rise 0.44s 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.ab-bar-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #f6e6c6;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ab-bar-sep {
+  width: 1px;
+  height: 52%;
+  margin: 0 calc(var(--u) * 14);
+  background: rgba(201, 154, 69, 0.8);
+}
+
+.ab-bar-apps {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  height: calc(100% - var(--u) * 8);
+  padding: 0 calc(var(--u) * 22);
+  border: calc(var(--u) * 1.5) solid rgba(201, 154, 69, 0.85);
+  border-radius: 9999px;
+  background: rgba(40, 24, 12, 0.9);
+  color: #f6e6c6;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ab-bar-apps svg {
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 18);
+  color: #e8b54c;
+}
+
+.ab-bar-apps:hover,
+.ab-bar-apps:focus-visible {
+  border-color: #f0c766;
+  box-shadow: 0 0 calc(var(--u) * 12) rgba(255, 200, 100, 0.55);
+  outline: none;
+}
+
+.ab-pill:focus-visible,
+.ab-arrow:focus-visible {
+  outline: 2px solid #fff0c0;
+  outline-offset: 3px;
+}
+
+@keyframes ab-down {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * -14));
+  }
+}
+
+@keyframes ab-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 18));
+  }
+}
+
+.ab.is-still,
+.ab.is-still .ab-pill,
+.ab.is-still .ab-card,
+.ab.is-still .ab-bar,
+.ab.is-still .ab-rings,
+.ab.is-still .ab-medal {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ab,
+  .ab-pill,
+  .ab-card,
+  .ab-bar,
+  .ab-rings,
+  .ab-medal {
+    animation: none;
+  }
+}

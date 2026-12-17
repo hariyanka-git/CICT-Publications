@@ -1,0 +1,993 @@
+import { useMemo, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import Frozen from '../Frozen'
+import { RoomShell } from './shared'
+import { useImageTexture } from './useImageTexture'
+import { glowTexture } from '../textures'
+import { playChime } from '../../../utils/audio'
+
+// The About Us room, after the design reference: a curved dark wall carrying the
+// institute's name, between gold jali screens and two backlit arched murals, under a
+// frieze of gopurams, palms and ships and a lotus dome, with a stone arch looking out
+// at sunset. The wall is a circle about the room, turned to face the camera's stance
+// (ROOM_VIEW), so `a` below is the angle either side of the wall's centre as seen
+// from the middle of the circle. Everything is built around that centre.
+const R = 5.9
+const CENTER = [0, -9] // x, z of the circle
+const FACING = 0.32 // the wall's centre, from straight ahead (−z) towards +x
+const WALL_TOP = 5.3
+const FRIEZE_Y = 3.92
+const MAIN = 0.58 // half the main wall, in radians
+const JALI = { a0: MAIN, a1: 0.7, h: FRIEZE_Y }
+const NICHES = [
+  { a: -0.86, w: 1.42, h: 3.5, file: '/ui/dome 1.png' },
+  { a: 0.81, w: 1.06, h: 3.4, file: '/ui/dome 2.png' },
+]
+const COLUMNS = [-1.05, 0.96]
+const WINDOW = { a: 1.22, w: 2.2, h: 4.5 }
+const DOME = { x: 0.95, z: -12.7, r: 1.95 } // on the camera's line of sight, in room coordinates
+const FLOOR_MEDALLION = { x: 1.13, z: -11, r: 2.6 }
+const FLOOR = { w: 12, z0: -3.2, z1: -15, tile: 1.7 } // the room's floor, in room coordinates
+const COVE = '#ffb830'
+const GOLD = '#e6b566'
+const SERIF = 'Cinzel, "Times New Roman", serif'
+const TEXT_SERIF = 'Georgia, "Times New Roman", serif'
+const TAMIL = '"Noto Serif Tamil", "Nirmala UI", Latha, serif'
+const SANS = 'Outfit, "Segoe UI", sans-serif'
+
+const BADGES = [
+  { icon: 'book', label: 'Research', x: -2.14, focus: 'research' },
+  { icon: 'manuscript', label: 'Publication', x: -0.71, focus: 'mission' },
+  { icon: 'headphones', label: 'Audio Access', x: 0.71, focus: 'promotion' },
+  { icon: 'braille', label: 'Braille Editions', x: 2.14, focus: 'promotion' },
+]
+const BADGE_Y = 0.78
+const BADGE_R = 0.3
+
+// A point on the wall `out` metres in front of it, and the turn that faces inwards.
+const onWall = (a, y, out = 0) => [Math.sin(a) * (R - out), y, -Math.cos(a) * (R - out)]
+
+// A strip of the wall from a0 to a1 and y0 to y1, its picture reading left to right
+// from inside the circle.
+function arcGeometry(a0, a1, y0, y1, out = 0, segments = 48) {
+  const g = new THREE.PlaneGeometry(1, 1, segments, 1)
+  const pos = g.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const a = a0 + (pos.getX(i) + 0.5) * (a1 - a0)
+    pos.setXYZ(i, Math.sin(a) * (R - out), y0 + (pos.getY(i) + 0.5) * (y1 - y0), -Math.cos(a) * (R - out))
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+function Arc({ a0, a1, y0, y1, out, segments, children }) {
+  const geometry = useMemo(() => arcGeometry(a0, a1, y0, y1, out, segments), [a0, a1, y0, y1, out, segments])
+  return <mesh geometry={geometry}>{children}</mesh>
+}
+
+function Glow({ position, rotation, size, color = [1, 0.66, 0.22], opacity = 0.5 }) {
+  return (
+    <mesh position={position} rotation={rotation}>
+      <planeGeometry args={size} />
+      <meshBasicMaterial map={glowTexture()} color={color} transparent opacity={opacity} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+    </mesh>
+  )
+}
+
+/* ---------- canvas-drawn surfaces, drawn once ---------- */
+
+const cache = new Map()
+function canvasTexture(key, w, h, draw) {
+  if (cache.has(key)) return cache.get(key)
+  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h })
+  draw(canvas.getContext('2d'), w, h)
+  const t = new THREE.CanvasTexture(canvas)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  cache.set(key, t)
+  return t
+}
+
+function drawIcon(ctx, icon, x, y, r) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.strokeStyle = GOLD
+  ctx.fillStyle = GOLD
+  ctx.lineWidth = r * 0.055
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  const s = r * 0.5
+  const path = (fn) => {
+    ctx.beginPath()
+    fn()
+    ctx.stroke()
+  }
+  if (icon === 'book') {
+    // a closed book: its spine to the left, pages along the foot
+    path(() => {
+      ctx.moveTo(-s * 0.7, s * 0.72)
+      ctx.lineTo(-s * 0.7, -s * 0.72)
+      ctx.quadraticCurveTo(-s * 0.7, -s * 0.95, -s * 0.45, -s * 0.95)
+      ctx.lineTo(s * 0.8, -s * 0.95)
+      ctx.lineTo(s * 0.8, s * 0.55)
+      ctx.lineTo(-s * 0.45, s * 0.55)
+      ctx.quadraticCurveTo(-s * 0.7, s * 0.55, -s * 0.7, s * 0.72)
+      ctx.quadraticCurveTo(-s * 0.7, s * 0.95, -s * 0.45, s * 0.95)
+      ctx.lineTo(s * 0.8, s * 0.95)
+    })
+    path(() => {
+      ctx.moveTo(-s * 0.2, -s * 0.5)
+      ctx.lineTo(s * 0.45, -s * 0.5)
+      ctx.moveTo(-s * 0.2, -s * 0.15)
+      ctx.lineTo(s * 0.45, -s * 0.15)
+    })
+  } else if (icon === 'manuscript') {
+    // an open manuscript, its lines either side of the fold
+    path(() => {
+      ctx.moveTo(0, -s * 0.55)
+      ctx.quadraticCurveTo(-s * 0.5, -s * 0.95, -s, -s * 0.72)
+      ctx.lineTo(-s, s * 0.68)
+      ctx.quadraticCurveTo(-s * 0.5, s * 0.45, 0, s * 0.85)
+      ctx.quadraticCurveTo(s * 0.5, s * 0.45, s, s * 0.68)
+      ctx.lineTo(s, -s * 0.72)
+      ctx.quadraticCurveTo(s * 0.5, -s * 0.95, 0, -s * 0.55)
+      ctx.lineTo(0, s * 0.85)
+    })
+    for (const side of [-1, 1]) {
+      for (const dy of [-0.35, 0, 0.3]) {
+        path(() => {
+          ctx.moveTo(side * s * 0.22, s * dy)
+          ctx.lineTo(side * s * 0.78, s * (dy - 0.08))
+        })
+      }
+    }
+  } else if (icon === 'headphones') {
+    path(() => {
+      ctx.moveTo(-s * 0.85, s * 0.25)
+      ctx.lineTo(-s * 0.85, -s * 0.05)
+      ctx.arc(0, -s * 0.05, s * 0.85, Math.PI, 0)
+      ctx.lineTo(s * 0.85, s * 0.25)
+    })
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      ctx.roundRect(side > 0 ? s * 0.68 : -s * 1.02, s * 0.05, s * 0.34, s * 0.72, s * 0.12)
+      ctx.fill()
+    }
+  } else {
+    // two braille cells
+    for (const cx of [-s * 0.45, s * 0.45]) {
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]) {
+        ctx.beginPath()
+        ctx.arc(cx + dx * s * 0.2, dy * s * 0.5, s * 0.115, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+  }
+  ctx.restore()
+}
+
+// The main wall, with its lettering and badges (BADGES, in metres on the wall). The
+// canvas covers MAIN either side of the centre, from the floor to the frieze.
+const WALL_M = { w: 2 * MAIN * R, h: FRIEZE_Y }
+const mainWallTexture = () =>
+  canvasTexture('main-wall', 3072, Math.round((3072 * WALL_M.h) / WALL_M.w), (ctx, W, H) => {
+    const k = W / WALL_M.w
+    const cx = W / 2
+    const yAt = (m) => H - m * k
+    const base = ctx.createRadialGradient(cx, H * 0.45, 40, cx, H * 0.5, W * 0.6)
+    base.addColorStop(0, '#3f2a19')
+    base.addColorStop(0.7, '#2c1c10')
+    base.addColorStop(1, '#1f130a')
+    ctx.fillStyle = base
+    ctx.fillRect(0, 0, W, H)
+    // the wall's fine plaster
+    let seed = 7
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    for (let i = 0; i < 1500; i++) {
+      const x = rnd() * W
+      const y = rnd() * H
+      const r = 10 + rnd() * 40
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+      g.addColorStop(0, rnd() > 0.5 ? 'rgba(10,5,2,0.08)' : 'rgba(130,92,52,0.04)')
+      g.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(x - r, y - r, r * 2, r * 2)
+    }
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    // header, right of the emblem
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#f4e6c9'
+    ctx.font = `500 ${0.2 * k}px ${SANS}`
+    ctx.fillText('CICT Publications', cx - 0.46 * k, yAt(3.66))
+    ctx.font = `500 ${0.15 * k}px ${TAMIL}`
+    ctx.fillText('செம்மொழித் தமிழாய்வு மத்திய நிறுவனம்', cx - 0.46 * k, yAt(3.38), 2.4 * k)
+    ctx.textAlign = 'center'
+    // a fine rule with a diamond
+    const rule = (y, half) => {
+      for (const side of [-1, 1]) {
+        const g = ctx.createLinearGradient(cx + side * 0.1 * k, 0, cx + side * half * k, 0)
+        g.addColorStop(0, GOLD)
+        g.addColorStop(1, 'rgba(230,181,102,0)')
+        ctx.fillStyle = g
+        ctx.fillRect(Math.min(cx + side * 0.1 * k, cx + side * half * k), y - 2, (half - 0.1) * k, 4)
+      }
+      ctx.save()
+      ctx.translate(cx, y)
+      ctx.rotate(Math.PI / 4)
+      ctx.fillStyle = GOLD
+      ctx.fillRect(-9, -9, 18, 18)
+      ctx.restore()
+    }
+    rule(yAt(3.1), 1.75)
+    // ABOUT US, in gold
+    const ty = yAt(2.72)
+    const metal = ctx.createLinearGradient(0, ty - 0.24 * k, 0, ty + 0.24 * k)
+    metal.addColorStop(0, '#fbe4ae')
+    metal.addColorStop(0.55, '#e8bd72')
+    metal.addColorStop(1, '#bd8a3e')
+    ctx.fillStyle = metal
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '14px'
+    ctx.font = `600 ${0.46 * k}px ${SERIF}`
+    ctx.fillText('ABOUT US', cx + 7, ty)
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
+    ctx.font = `600 ${0.26 * k}px ${TAMIL}`
+    ctx.fillStyle = '#e8bd72'
+    ctx.fillText('எங்களைப் பற்றி', cx, yAt(2.33))
+    rule(yAt(2.12), 1)
+    // the paragraph
+    ctx.fillStyle = '#f2e6d0'
+    ctx.font = `400 ${0.2 * k}px ${TEXT_SERIF}`
+    ;['The Central Institute of Classical Tamil (CICT) is a premier', 'institution dedicated to the research, preservation and', 'promotion of Classical Tamil, its literature, culture and', 'civilizational heritage.'].forEach((line, i) => ctx.fillText(line, cx, yAt(1.86 - i * 0.235)))
+    // the badges
+    BADGES.forEach((b, i) => {
+      const x = cx + b.x * k
+      const y = yAt(BADGE_Y - 0.08)
+      const r = BADGE_R * k
+      ctx.strokeStyle = GOLD
+      ctx.lineWidth = 5
+      ctx.beginPath()
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.arc(x, y, r * 1.1, 0, Math.PI * 2)
+      ctx.stroke()
+      drawIcon(ctx, b.icon, x, y, r)
+      ctx.fillStyle = '#f2e6d0'
+      ctx.font = `500 ${0.145 * k}px ${SANS}`
+      ctx.fillText(b.label, x, yAt(0.26))
+      if (i < BADGES.length - 1) {
+        const mid = cx + ((b.x + BADGES[i + 1].x) / 2) * k
+        ctx.fillStyle = 'rgba(230,181,102,0.55)'
+        ctx.fillRect(mid - 1.5, y - r * 0.6, 3, r * 1.2)
+      }
+    })
+  })
+
+function gopuram(ctx, x, base, h) {
+  const w = h * 0.62
+  const tiers = 6
+  ctx.beginPath()
+  for (let i = 0; i < tiers; i++) {
+    const t0 = i / tiers
+    const t1 = (i + 1) / tiers
+    const hw0 = (w / 2) * (1 - t0 * 0.62)
+    const hw1 = (w / 2) * (1 - t1 * 0.62)
+    const y0 = base - t0 * h * 0.82
+    const y1 = base - t1 * h * 0.82
+    ctx.rect(x - hw0, y1, hw0 * 2, y0 - y1)
+    ctx.moveTo(x - hw1 * 0.5, y0)
+    ctx.lineTo(x - hw1 * 0.5, y1)
+    ctx.moveTo(x + hw1 * 0.5, y0)
+    ctx.lineTo(x + hw1 * 0.5, y1)
+    ctx.moveTo(x, y0)
+    ctx.lineTo(x, y1)
+  }
+  const top = base - h * 0.82
+  const hw = (w / 2) * 0.38
+  ctx.moveTo(x - hw * 1.1, top)
+  ctx.quadraticCurveTo(x, top - h * 0.22, x + hw * 1.1, top)
+  ctx.moveTo(x, top - h * 0.11)
+  ctx.lineTo(x, top - h * 0.18)
+  ctx.stroke()
+}
+
+function palm(ctx, x, base, h, lean = 0.2) {
+  const topX = x + h * lean
+  const topY = base - h
+  ctx.beginPath()
+  ctx.moveTo(x, base)
+  ctx.quadraticCurveTo(x, base - h * 0.55, topX, topY)
+  for (const [dx, dy] of [[-0.42, 0.2], [-0.34, -0.1], [-0.14, -0.2], [0.14, -0.2], [0.36, -0.1], [0.44, 0.2], [-0.2, 0.3], [0.22, 0.3]]) {
+    ctx.moveTo(topX, topY)
+    ctx.quadraticCurveTo(topX + dx * h * 0.5, topY + dy * h * 0.9 - h * 0.14, topX + dx * h, topY + dy * h)
+  }
+  ctx.stroke()
+}
+
+function ship(ctx, x, base, h) {
+  const w = h * 1.2
+  ctx.beginPath()
+  ctx.moveTo(x - w / 2, base - h * 0.2)
+  ctx.quadraticCurveTo(x, base + h * 0.06, x + w / 2, base - h * 0.28)
+  ctx.lineTo(x + w * 0.34, base)
+  ctx.lineTo(x - w * 0.36, base)
+  ctx.closePath()
+  ctx.moveTo(x, base - h * 0.14)
+  ctx.lineTo(x, base - h)
+  ctx.moveTo(x, base - h * 0.95)
+  ctx.quadraticCurveTo(x + w * 0.42, base - h * 0.62, x, base - h * 0.28)
+  ctx.moveTo(x, base - h * 0.85)
+  ctx.quadraticCurveTo(x - w * 0.32, base - h * 0.6, x, base - h * 0.34)
+  ctx.stroke()
+}
+
+// The frieze: gold line art on dark teak, running the whole way around the wall.
+const FRIEZE = { a0: -2.1, a1: 2.1 }
+const friezeTexture = () =>
+  canvasTexture('frieze', 4096, 320, (ctx, W, H) => {
+    const bg = ctx.createLinearGradient(0, 0, 0, H)
+    bg.addColorStop(0, '#2b1b0e')
+    bg.addColorStop(0.72, '#3b2613')
+    bg.addColorStop(1, '#6b4419')
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, W, H)
+    const ground = H - 42
+    ctx.strokeStyle = '#efc377'
+    ctx.lineWidth = 2.6
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    // the far hills and the shore, unbroken
+    ctx.beginPath()
+    ctx.moveTo(0, ground - 30)
+    for (let x = 0; x <= W; x += 16) ctx.lineTo(x, ground - 34 - Math.sin(x * 0.011) * 22 - Math.sin(x * 0.0037) * 26)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(0, ground)
+    ctx.lineTo(W, ground)
+    ctx.stroke()
+    // main wall centre (a = 0) falls at the canvas's middle
+    const at = (a) => ((a - FRIEZE.a0) / (FRIEZE.a1 - FRIEZE.a0)) * W
+    for (const a of [-1.82, -1.22, -0.5, 0.32, 1.02, 1.74]) gopuram(ctx, at(a), ground, 190 + ((a * 100) % 3) * 12)
+    for (const a of [-1.66, -1.04, -0.62, -0.36, 0.16, 0.46, 0.92, 1.14, 1.86]) gopuram(ctx, at(a), ground, 96)
+    // low shrubs along the shore
+    for (let x = 24; x < W; x += 58) {
+      const r = 8 + (x % 5) * 2
+      ctx.beginPath()
+      ctx.arc(x, ground - r * 0.4, r, Math.PI, 0)
+      ctx.stroke()
+    }
+    for (const [a, lean] of [[-1.98, 0.14], [-1.5, -0.16], [-1.08, 0.16], [-0.72, -0.14], [-0.24, 0.14], [0.08, -0.14], [0.54, 0.16], [1.26, -0.16], [1.5, 0.14], [1.96, -0.14], [-0.82, 0.12], [-0.42, -0.12], [0.24, 0.14], [0.76, -0.14]]) palm(ctx, at(a), ground, 100, lean)
+    for (const a of [-1.36, -0.92, 0.66, 0.86, 1.62]) ship(ctx, at(a), ground + 6, 84)
+    // small figures between the trees
+    for (const a of [-0.1, -0.02, 0.2]) {
+      const x = at(a)
+      ctx.beginPath()
+      ctx.arc(x, ground - 56, 8, 0, Math.PI * 2)
+      ctx.moveTo(x, ground - 48)
+      ctx.lineTo(x - 13, ground)
+      ctx.lineTo(x + 13, ground)
+      ctx.closePath()
+      ctx.stroke()
+    }
+  })
+
+// One geometric jali panel: lit gold lattice with its gaps cut out.
+const jaliTexture = () =>
+  canvasTexture('jali', 512, 3072, (ctx, W, H) => {
+    const g = ctx.createLinearGradient(0, 0, W, 0)
+    g.addColorStop(0, '#d98b24')
+    g.addColorStop(0.5, '#ffcf73')
+    g.addColorStop(1, '#d98b24')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, W, H)
+    ctx.globalCompositeOperation = 'destination-out'
+    const cell = W / 4
+    for (let y = -cell; y < H + cell; y += cell) {
+      for (let x = 0; x <= W; x += cell) {
+        const cx = x + (Math.round(y / cell) % 2 ? cell / 2 : 0)
+        const cy = y + cell / 2
+        ctx.beginPath()
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + Math.PI / 8
+          const r = (i % 2 ? 0.4 : 0.27) * cell
+          ctx[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r)
+        }
+        ctx.closePath()
+        ctx.fill()
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over'
+  })
+
+// Outside the stone arch: a sunset over palms and a dark gopuram.
+const sunsetTexture = () =>
+  canvasTexture('sunset', 1024, 1536, (ctx, W, H) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, H)
+    sky.addColorStop(0, '#6d7fc4')
+    sky.addColorStop(0.28, '#b797cf')
+    sky.addColorStop(0.5, '#f4b0ad')
+    sky.addColorStop(0.68, '#ffd29a')
+    sky.addColorStop(1, '#f7b56c')
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, W, H)
+    let seed = 19
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    for (let i = 0; i < 90; i++) {
+      const x = rnd() * W
+      const y = 180 + rnd() * 620
+      const r = 40 + rnd() * 110
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+      g.addColorStop(0, 'rgba(255,226,214,0.2)')
+      g.addColorStop(1, 'rgba(255,226,214,0)')
+      ctx.fillStyle = g
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.scale(1, 0.3)
+      ctx.translate(-x, -y)
+      ctx.fillRect(x - r, y - r, r * 2, r * 2)
+      ctx.restore()
+    }
+    // the gopuram, tier by tier
+    const cx = W * 0.55
+    const base = H * 0.82
+    ctx.fillStyle = '#4a4266'
+    for (let i = 0; i < 9; i++) {
+      const hw = 190 * (1 - (i / 9) * 0.68)
+      ctx.fillRect(cx - hw, base - (i + 1) * 62, hw * 2, 58)
+      ctx.fillStyle = i % 2 ? '#4a4266' : '#574d73'
+    }
+    ctx.fillStyle = '#4a4266'
+    ctx.beginPath()
+    ctx.moveTo(cx - 72, base - 558)
+    ctx.quadraticCurveTo(cx, base - 650, cx + 72, base - 558)
+    ctx.fill()
+    // trees either side and along the ground
+    for (const [x, y, r] of [[80, 1120, 170], [240, 1250, 150], [940, 1180, 180], [800, 1280, 130], [500, 1340, 170], [120, 1340, 190], [980, 1350, 190]]) {
+      for (let i = 0; i < 60; i++) {
+        const a = rnd() * Math.PI * 2
+        const f = Math.sqrt(rnd()) * r
+        ctx.fillStyle = ['#23492a', '#2e5c31', '#3c7239', '#1b3a24'][Math.floor(rnd() * 4)]
+        ctx.beginPath()
+        ctx.ellipse(x + Math.cos(a) * f, y + Math.sin(a) * f * 0.7, 18 + rnd() * 16, 12 + rnd() * 10, rnd(), 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+    ctx.fillStyle = '#2b4d2b'
+    ctx.fillRect(0, H * 0.92, W, H * 0.08)
+  })
+
+// Polished brown marble with fine pale veins, in large tiles squared up on the
+// medallion. The canvas covers the room's floor.
+const floorMarbleTexture = () =>
+  canvasTexture('floor-marble', 2048, 2048, (ctx, W, H) => {
+    const depth = FLOOR.z0 - FLOOR.z1
+    const kx = W / FLOOR.w
+    const ky = H / depth
+    const base = ctx.createLinearGradient(0, 0, 0, H)
+    base.addColorStop(0, '#3d3026')
+    base.addColorStop(1, '#2a2019')
+    ctx.fillStyle = base
+    ctx.fillRect(0, 0, W, H)
+    let seed = 311
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    // cloudy depth in the stone
+    for (let i = 0; i < 1400; i++) {
+      const x = rnd() * W
+      const y = rnd() * H
+      const r = 30 + rnd() * 130
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+      g.addColorStop(0, rnd() > 0.5 ? 'rgba(12,8,5,0.07)' : 'rgba(118,92,70,0.05)')
+      g.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(x - r, y - r, r * 2, r * 2)
+    }
+    // branching veins
+    ctx.lineCap = 'round'
+    const vein = (x, y, a, length, width) => {
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      for (let i = 0; i < length; i++) {
+        a += (rnd() - 0.5) * 0.9
+        x += Math.cos(a) * 15
+        y += Math.sin(a) * 15
+        ctx.lineTo(x, y)
+        if (width > 0.6 && rnd() < 0.05) {
+          ctx.strokeStyle = `rgba(226,212,198,${0.16 + width * 0.16})`
+          ctx.lineWidth = width
+          ctx.stroke()
+          vein(x, y, a + (rnd() - 0.5) * 2, length * 0.5, width * 0.6)
+          ctx.beginPath()
+          ctx.moveTo(x, y)
+        }
+      }
+      ctx.strokeStyle = `rgba(226,212,198,${0.16 + width * 0.16})`
+      ctx.lineWidth = width
+      ctx.stroke()
+    }
+    for (let i = 0; i < 46; i++) vein(rnd() * W, rnd() * H, rnd() * Math.PI * 2, 18 + rnd() * 34, 0.6 + rnd() * 0.9)
+    // the tile joints
+    const ox = ((FLOOR_MEDALLION.x + FLOOR.w / 2) * kx) % (FLOOR.tile * kx)
+    const oy = ((FLOOR.z0 - FLOOR_MEDALLION.z) * ky) % (FLOOR.tile * ky)
+    ctx.fillStyle = 'rgba(10,6,3,0.55)'
+    for (let x = ox; x < W; x += FLOOR.tile * kx) ctx.fillRect(x - 1, 0, 2.5, H)
+    for (let y = oy; y < H; y += FLOOR.tile * ky) ctx.fillRect(0, y - 1, W, 2.5)
+  })
+
+// The inlaid brass: a broad outer ring, a band of small lotus work, and the
+// layered lotus at the heart, lit from its centre. Transparent elsewhere.
+const floorMedallionTexture = () =>
+  canvasTexture('floor-medallion', 2048, 2048, (ctx, W) => {
+    const c = W / 2
+    const k = c / FLOOR_MEDALLION.r
+    const brass = (x0, y0, x1, y1) => {
+      const g = ctx.createLinearGradient(x0, y0, x1, y1)
+      g.addColorStop(0, '#ad701c')
+      g.addColorStop(0.3, '#f0b94f')
+      g.addColorStop(0.5, '#ffdc8a')
+      g.addColorStop(0.72, '#dd9c33')
+      g.addColorStop(1, '#a4681a')
+      return g
+    }
+    // draws a ring from r0 to r1, its polish catching the light around the circle
+    const ring = (r0, r1) => {
+      const steps = 240
+      for (let i = 0; i < steps; i++) {
+        const a = (i / steps) * Math.PI * 2
+        const shine = 0.72 + 0.28 * Math.abs(Math.sin(a * 3 + 0.5)) ** 3
+        ctx.beginPath()
+        ctx.arc(c, c, ((r0 + r1) / 2) * k, a, a + (Math.PI * 2) / steps + 0.006)
+        ctx.lineWidth = (r1 - r0) * k
+        ctx.strokeStyle = `rgb(${240 * shine + 15},${176 * shine + 8},${70 * shine})`
+        ctx.stroke()
+      }
+    }
+    const line = (r, width) => {
+      ctx.beginPath()
+      ctx.arc(c, c, r * k, 0, Math.PI * 2)
+      ctx.lineWidth = width * k
+      ctx.strokeStyle = '#efb857'
+      ctx.stroke()
+    }
+    ring(2.42, 2.58)
+    ctx.beginPath()
+    ctx.arc(c, c, 2.42 * k, 0, Math.PI * 2)
+    ctx.lineWidth = 3
+    ctx.strokeStyle = 'rgba(70,40,10,0.8)'
+    ctx.stroke()
+    // the band of lotus work
+    line(1.84, 0.028)
+    line(1.8, 0.008)
+    line(1.58, 0.008)
+    line(1.54, 0.028)
+    ctx.save()
+    ctx.translate(c, c)
+    ctx.strokeStyle = '#e8ad4a'
+    ctx.fillStyle = '#e8ad4a'
+    const count = 40
+    for (let i = 0; i < count; i++) {
+      ctx.save()
+      ctx.rotate((i / count) * Math.PI * 2)
+      ctx.translate(0, -1.69 * k)
+      const u = 0.075 * k
+      ctx.lineWidth = 0.009 * k
+      if (i % 2) {
+        // a pointed lozenge around a small flame
+        ctx.beginPath()
+        ctx.moveTo(0, -u)
+        ctx.lineTo(u * 1.25, 0)
+        ctx.lineTo(0, u)
+        ctx.lineTo(-u * 1.25, 0)
+        ctx.closePath()
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.moveTo(0, -u * 0.55)
+        ctx.quadraticCurveTo(u * 0.42, 0, 0, u * 0.55)
+        ctx.quadraticCurveTo(-u * 0.42, 0, 0, -u * 0.55)
+        ctx.fill()
+      } else {
+        // three small leaves
+        for (const a of [-0.8, 0, 0.8]) {
+          ctx.save()
+          ctx.rotate(a)
+          ctx.beginPath()
+          ctx.moveTo(0, u * 0.7)
+          ctx.quadraticCurveTo(u * 0.34, 0, 0, -u * 0.72)
+          ctx.quadraticCurveTo(-u * 0.34, 0, 0, u * 0.7)
+          ctx.fill()
+          ctx.restore()
+        }
+      }
+      ctx.restore()
+    }
+    ctx.restore()
+    // The lotus. A petal: pointed tip, full shoulders, standing on the centre.
+    const petalPath = (r0, r1, wide) => {
+      ctx.beginPath()
+      ctx.moveTo(0, -r0 * k)
+      ctx.bezierCurveTo(wide * k, -(r0 + (r1 - r0) * 0.25) * k, wide * 0.92 * k, -(r0 + (r1 - r0) * 0.68) * k, 0, -r1 * k)
+      ctx.bezierCurveTo(-wide * 0.92 * k, -(r0 + (r1 - r0) * 0.68) * k, -wide * k, -(r0 + (r1 - r0) * 0.25) * k, 0, -r0 * k)
+      ctx.closePath()
+    }
+    ctx.save()
+    ctx.translate(c, c)
+    ctx.lineJoin = 'miter'
+    const layer = (n, phase, r0, r1, wide, stroke, inner) => {
+      for (let i = 0; i < n; i++) {
+        ctx.save()
+        ctx.rotate(((i + phase) / n) * Math.PI * 2)
+        const g = brass(-wide * k, 0, wide * k, 0)
+        // knock the stone dark inside, so overlapping petals stay distinct
+        petalPath(r0, r1, wide)
+        ctx.fillStyle = '#2d221a'
+        ctx.fill()
+        ctx.strokeStyle = g
+        ctx.lineWidth = stroke * k
+        ctx.stroke()
+        if (inner) {
+          petalPath(r0 + (r1 - r0) * inner[0], r0 + (r1 - r0) * inner[1], wide * inner[2])
+          ctx.fillStyle = g
+          ctx.fill()
+        }
+        ctx.restore()
+      }
+    }
+    layer(8, 0.5, 0.42, 1.08, 0.2, 0.03, null)
+    layer(8, 0, 0.3, 1.36, 0.27, 0.036, [0.42, 0.78, 0.34])
+    layer(8, 0.5, 0.22, 0.82, 0.17, 0.026, [0.32, 0.86, 0.45])
+    layer(8, 0, 0.14, 0.56, 0.12, 0.022, [0.3, 0.84, 0.5])
+    // the bud at the heart, glowing
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.5 * k)
+    glow.addColorStop(0, 'rgba(255,226,140,0.95)')
+    glow.addColorStop(0.35, 'rgba(255,186,70,0.5)')
+    glow.addColorStop(1, 'rgba(255,170,50,0)')
+    ctx.fillStyle = glow
+    ctx.fillRect(-0.5 * k, -0.5 * k, k, k)
+    ctx.beginPath()
+    ctx.moveTo(0, -0.22 * k)
+    ctx.bezierCurveTo(0.17 * k, -0.08 * k, 0.15 * k, 0.1 * k, 0, 0.13 * k)
+    ctx.bezierCurveTo(-0.15 * k, 0.1 * k, -0.17 * k, -0.08 * k, 0, -0.22 * k)
+    const bud = ctx.createRadialGradient(0, 0, 0.01 * k, 0, 0, 0.2 * k)
+    bud.addColorStop(0, '#fffbe0')
+    bud.addColorStop(0.6, '#ffd677')
+    bud.addColorStop(1, '#d98f2a')
+    ctx.fillStyle = bud
+    ctx.fill()
+    ctx.strokeStyle = '#a4681a'
+    ctx.lineWidth = 0.012 * k
+    ctx.stroke()
+    ctx.restore()
+  })
+
+/* ---------- the architecture ---------- */
+
+// The niche's outline: straight sides up to an ogee point, within w × h.
+function nicheShape(w, h, grow = 0) {
+  const hw = w / 2 + grow
+  const shoulder = h * 0.7
+  const top = h + grow * 1.4
+  const s = new THREE.Shape()
+  s.moveTo(-hw, -grow)
+  s.lineTo(-hw, shoulder)
+  s.bezierCurveTo(-hw, shoulder + h * 0.14, -hw * 0.34, top - h * 0.08, 0, top)
+  s.bezierCurveTo(hw * 0.34, top - h * 0.08, hw, shoulder + h * 0.14, hw, shoulder)
+  s.lineTo(hw, -grow)
+  s.closePath()
+  return s
+}
+
+// Spreads a picture over a flat shape's w × h box, cropped to `crop` of it.
+function fitUv(g, w, h, crop) {
+  const pos = g.attributes.position
+  const uv = g.attributes.uv
+  for (let i = 0; i < pos.count; i++) {
+    const u = (pos.getX(i) + w / 2) / w
+    const v = pos.getY(i) / h
+    uv.setXY(i, crop.x + u * crop.w, crop.y + v * crop.h)
+  }
+  return g
+}
+
+function Niche({ a, w, h, file }) {
+  const map = useImageTexture(file)
+  const geometry = useMemo(() => {
+    // the art above its caption band, cut to the niche's narrower proportions
+    const shown = (w / h / (1024 / 1536)) * 0.83
+    return fitUv(new THREE.ShapeGeometry(nicheShape(w, h), 32), w, h, { x: 0.5 - shown / 2, y: 0.17, w: shown, h: 0.83 })
+  }, [w, h])
+  const halo = useMemo(() => new THREE.ShapeGeometry(nicheShape(w, h, 0.05), 32), [w, h])
+  const frame = useMemo(() => new THREE.ShapeGeometry(nicheShape(w, h, 0.13), 32), [w, h])
+  return (
+    <group position={onWall(a, 0.2, 0.05)} rotation-y={-a}>
+      <Glow position={[0, h * 0.52, -0.015]} size={[w * 2.1, h * 1.5]} color={[1, 0.62, 0.16]} opacity={0.7} />
+      <mesh geometry={frame} position-z={-0.01}>
+        <meshBasicMaterial color="#6a4318" toneMapped={false} />
+      </mesh>
+      <mesh geometry={halo}>
+        <meshBasicMaterial color={COVE} toneMapped={false} />
+      </mesh>
+      {map && (
+        <mesh key={map.uuid} geometry={geometry} position-z={0.01}>
+          <meshBasicMaterial map={map} toneMapped={false} />
+        </mesh>
+      )}
+    </group>
+  )
+}
+
+function Jali({ side }) {
+  const map = useMemo(() => jaliTexture(), [])
+  const [a0, a1] = side < 0 ? [-JALI.a1, -JALI.a0] : [JALI.a0, JALI.a1]
+  const mid = (a0 + a1) / 2
+  return (
+    <group>
+      {/* the teak pier behind and around the lattice */}
+      <Arc a0={a0 - 0.008} a1={a1 + 0.008} y0={0} y1={JALI.h} out={0.03} segments={8}>
+        <meshStandardMaterial color="#2f1c0e" roughness={0.42} />
+      </Arc>
+      <Glow position={onWall(mid, JALI.h / 2, 0.06)} rotation={[0, -mid, 0]} size={[1.25, JALI.h]} color={[1, 0.6, 0.16]} opacity={0.42} />
+      <Arc a0={a0 + 0.012} a1={a1 - 0.012} y0={0.18} y1={JALI.h - 0.12} out={0.08} segments={8}>
+        <meshBasicMaterial map={map} transparent alphaTest={0.45} toneMapped={false} />
+      </Arc>
+    </group>
+  )
+}
+
+// The tall carved columns, the room pillar's picture on a teak box.
+function Column({ a, map }) {
+  const h = WALL_TOP
+  return (
+    <group position={onWall(a, h / 2, 0.14)} rotation-y={-a}>
+      <mesh>
+        <boxGeometry args={[0.62, h, 0.28]} />
+        <meshStandardMaterial color="#2a1a0d" roughness={0.42} />
+      </mesh>
+      {map && (
+        <mesh key={map.uuid} position-z={0.142}>
+          <planeGeometry args={[0.62, h]} />
+          <meshBasicMaterial map={map} transparent alphaTest={0.4} toneMapped={false} />
+        </mesh>
+      )}
+    </group>
+  )
+}
+
+// The stone arch and the view through it; it faces the circle's middle.
+function ExteriorArch() {
+  const view = useMemo(() => sunsetTexture(), [])
+  const { w, h, a } = WINDOW
+  const r = w / 2 - 0.26
+  const spring = h - r
+  const stone = useMemo(() => {
+    const outer = new THREE.Shape()
+    outer.moveTo(-w / 2, 0)
+    outer.lineTo(-w / 2, spring)
+    outer.absarc(0, spring, w / 2, Math.PI, 0, true)
+    outer.lineTo(w / 2, 0)
+    outer.closePath()
+    const hole = new THREE.Path()
+    hole.moveTo(-r, 1.05)
+    hole.lineTo(r, 1.05)
+    hole.lineTo(r, spring)
+    hole.absarc(0, spring, r, 0, Math.PI, false)
+    hole.closePath()
+    outer.holes.push(hole)
+    return new THREE.ExtrudeGeometry(outer, { depth: 0.22, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2, curveSegments: 32 })
+  }, [w, r, spring])
+  return (
+    <group position={onWall(a, 0, 0.12)} rotation-y={-a}>
+      <mesh position={[0, h / 2 + 0.3, -0.02]}>
+        <planeGeometry args={[w, h]} />
+        <meshBasicMaterial map={view} toneMapped={false} />
+      </mesh>
+      <mesh geometry={stone}>
+        <meshStandardMaterial color="#e3d0ae" roughness={0.55} emissive="#c99a5e" emissiveIntensity={0.55} />
+      </mesh>
+      {/* the sill */}
+      <mesh position={[0, 1.02, 0.2]}>
+        <boxGeometry args={[w + 0.1, 0.12, 0.58]} />
+        <meshStandardMaterial color="#efdfc2" roughness={0.45} emissive="#c99a5e" emissiveIntensity={0.5} />
+      </mesh>
+      {/* warm LED around the arch's head */}
+      <mesh position={[0, spring, 0.245]}>
+        <torusGeometry args={[r + 0.02, 0.022, 8, 64, Math.PI]} />
+        <meshBasicMaterial color={COVE} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+function CurvedWall({ pillar }) {
+  const main = useMemo(() => mainWallTexture(), [])
+  const frieze = useMemo(() => friezeTexture(), [])
+  const logo = useImageTexture('/cict-logo.png')
+  return (
+    <group>
+      {/* the plain wall, right around the room */}
+      <Arc a0={-2.5} a1={2.5} y0={0} y1={WALL_TOP} segments={96}>
+        <meshStandardMaterial color="#2a1a0e" roughness={0.5} emissive="#2d1a0b" emissiveIntensity={0.7} />
+      </Arc>
+      <Arc a0={-MAIN} a1={MAIN} y0={0} y1={FRIEZE_Y} out={0.02}>
+        <meshBasicMaterial map={main} toneMapped={false} />
+      </Arc>
+      {logo && (
+        <mesh key={logo.uuid} position={onWall(-0.158, 3.52, 0.05)} rotation-y={0.158}>
+          <circleGeometry args={[0.34, 64]} />
+          <meshBasicMaterial map={logo} transparent toneMapped={false} />
+        </mesh>
+      )}
+      <Arc a0={FRIEZE.a0} a1={FRIEZE.a1} y0={FRIEZE_Y} y1={WALL_TOP} out={0.05} segments={128}>
+        <meshBasicMaterial map={frieze} toneMapped={false} />
+      </Arc>
+      {/* the LED line along the frieze's foot, and along the floor */}
+      <Arc a0={FRIEZE.a0} a1={FRIEZE.a1} y0={FRIEZE_Y - 0.03} y1={FRIEZE_Y + 0.02} out={0.09} segments={128}>
+        <meshBasicMaterial color={COVE} toneMapped={false} />
+      </Arc>
+      <Arc a0={-2.5} a1={2.5} y0={0.02} y1={0.06} out={0.09} segments={128}>
+        <meshBasicMaterial color={COVE} toneMapped={false} />
+      </Arc>
+      {[-1, 1].map((s) => (
+        <Jali key={s} side={s} />
+      ))}
+      {NICHES.map((n) => (
+        <Niche key={n.file} {...n} />
+      ))}
+      {COLUMNS.map((a) => (
+        <Column key={a} a={a} map={pillar} />
+      ))}
+      <ExteriorArch />
+    </group>
+  )
+}
+
+// The dropped ceiling, with the stepped dome in it, in room coordinates.
+function Dome() {
+  const medallion = useImageTexture('/ui/dome-medallion.png')
+  const { x, z, r } = DOME
+  const steps = [
+    { r, y: WALL_TOP },
+    { r: r - 0.28, y: WALL_TOP + 0.12 },
+    { r: r - 0.56, y: WALL_TOP + 0.24 },
+  ]
+  const flat = [Math.PI / 2, 0, 0]
+  return (
+    <group>
+      <mesh position={[x, WALL_TOP, z]} rotation={flat}>
+        <ringGeometry args={[r, 16, 128]} />
+        <meshStandardMaterial color="#efd9b0" roughness={0.5} emissive="#d9a766" emissiveIntensity={0.5} side={THREE.DoubleSide} />
+      </mesh>
+      <group position={[x, 0, z]}>
+        {steps.map((s, i) => (
+          <group key={s.r}>
+            {/* the rise, and the LED cove running around its foot */}
+            <mesh position-y={s.y + 0.06}>
+              <cylinderGeometry args={[s.r, s.r, 0.12, 128, 1, true]} />
+              <meshStandardMaterial color="#8c5e28" metalness={0.4} roughness={0.35} emissive="#b5772a" emissiveIntensity={0.9} side={THREE.BackSide} />
+            </mesh>
+            <mesh position-y={s.y} rotation={flat}>
+              <torusGeometry args={[s.r, 0.035, 8, 128]} />
+              <meshBasicMaterial color={COVE} toneMapped={false} />
+            </mesh>
+            {i < steps.length - 1 && (
+              <mesh position-y={s.y + 0.12} rotation={flat}>
+                <ringGeometry args={[steps[i + 1].r, s.r, 128]} />
+                <meshStandardMaterial color="#e7c58a" roughness={0.45} emissive="#d9963f" emissiveIntensity={0.85} side={THREE.DoubleSide} />
+              </mesh>
+            )}
+          </group>
+        ))}
+        <mesh position-y={steps[2].y + 0.12} rotation={flat}>
+          {medallion ? (
+            <>
+              <circleGeometry args={[steps[2].r, 96]} />
+              <meshBasicMaterial key={medallion.uuid} map={medallion} side={THREE.DoubleSide} toneMapped={false} />
+            </>
+          ) : (
+            <>
+              <circleGeometry args={[steps[2].r, 96]} />
+              <meshBasicMaterial key="plain" color="#7a4e20" side={THREE.DoubleSide} toneMapped={false} />
+            </>
+          )}
+        </mesh>
+      </group>
+      {/* recessed downlights around the dome */}
+      {[[-2.5, -11.6], [-0.5, -13.9], [3.8, -13.3], [5, -11.2], [-3.2, -9.4]].map(([lx, lz]) => (
+        <group key={lx} position={[lx, WALL_TOP - 0.005, lz]} rotation={flat}>
+          <mesh>
+            <circleGeometry args={[0.07, 20]} />
+            <meshBasicMaterial color="#fff4dc" side={THREE.DoubleSide} toneMapped={false} />
+          </mesh>
+          <mesh position-z={0.004}>
+            <planeGeometry args={[0.8, 0.8]} />
+            <meshBasicMaterial map={glowTexture()} color={[1, 0.72, 0.38]} transparent opacity={0.6} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+// The marble, its inlay, and the room's light reflected in the polish.
+function FloorInlay() {
+  const marble = useMemo(() => floorMarbleTexture(), [])
+  const map = useMemo(() => floorMedallionTexture(), [])
+  const flat = [-Math.PI / 2, 0, 0]
+  const depth = FLOOR.z0 - FLOOR.z1
+  // a long streak running from the wall's foot out across the floor
+  const shine = (a, width, length, opacity) => {
+    const [x, , z] = onWall(a, 0, length / 2 + 0.05)
+    return <Glow key={a} position={[x, 0.008, z]} rotation={[-Math.PI / 2, 0, -a]} size={[width, length]} color={[1, 0.6, 0.18]} opacity={opacity} />
+  }
+  return (
+    <group>
+      <mesh position={[0, 0.004, (FLOOR.z0 + FLOOR.z1) / 2]} rotation={flat}>
+        <planeGeometry args={[FLOOR.w, depth]} />
+        <meshBasicMaterial map={marble} toneMapped={false} />
+      </mesh>
+      <group rotation-y={-FACING} position={[CENTER[0], 0, CENTER[1]]}>
+        {[-1.05, -0.96, -0.78, -0.64, 0.64, 0.74, 0.86, 0.96].map((a) => shine(a, 0.42, 3.2, 0.5))}
+        {[-0.42, -0.14, 0.14, 0.42].map((a) => shine(a, 0.6, 2, 0.4))}
+      </group>
+      <mesh position={[FLOOR_MEDALLION.x, 0.012, FLOOR_MEDALLION.z]} rotation={flat}>
+        <circleGeometry args={[FLOOR_MEDALLION.r, 128]} />
+        <meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+/* ---------- the badges respond like the room's other panels did ---------- */
+
+function Badge({ badge, active, interactive, onFocus }) {
+  const [hovered, setHovered] = useState(false)
+  const halo = useRef()
+  useFrame((_, delta) => {
+    halo.current.opacity = THREE.MathUtils.damp(halo.current.opacity, active ? 0.75 : hovered ? 0.45 : 0, 6, Math.min(delta, 0.1))
+  })
+  const a = badge.x / R
+  return (
+    <group
+      position={onWall(a, BADGE_Y - 0.08, 0.05)}
+      rotation-y={-a}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        setHovered(true)
+        if (interactive) playChime({ soft: true })
+      }}
+      onPointerOut={() => setHovered(false)}
+      onClick={(e) => {
+        e.stopPropagation()
+        if (!interactive || e.delta > 6) return
+        playChime()
+        onFocus(badge.focus)
+      }}
+    >
+      <mesh>
+        <planeGeometry args={[1.25, 1.25]} />
+        <meshBasicMaterial ref={halo} map={glowTexture()} color={[1, 0.74, 0.34]} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+export default function AboutRoom({ focusId, onFocus, interactive, pillar }) {
+  return (
+    <group>
+      <RoomShell wallColor="#241710" ceilingColor="#e8cfa0" />
+      <Frozen>
+        <group position={[CENTER[0], 0, CENTER[1]]} rotation-y={-FACING}>
+          <CurvedWall pillar={pillar} />
+        </group>
+        <Dome />
+        <FloorInlay />
+      </Frozen>
+      <group position={[CENTER[0], 0, CENTER[1]]} rotation-y={-FACING}>
+        {BADGES.map((b) => (
+          <Badge key={b.label} badge={b} active={focusId === b.focus} interactive={interactive} onFocus={onFocus} />
+        ))}
+      </group>
+    </group>
+  )
+}

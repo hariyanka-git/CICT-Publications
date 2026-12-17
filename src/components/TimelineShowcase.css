@@ -1,0 +1,534 @@
+/* The Timeline room's Milestone Showcase (TimelineShowcase.jsx): a bronze-glass
+   panel on the right of the view, leaving the card the camera has flown to in
+   sight on the left. Gold on deep brown, in the museum's palette. */
+
+.tls {
+  --tls-gold: #e9bd6a;
+  --tls-gold-hi: #ffe2a3;
+  --tls-ink: #fbf3e4;
+  --tls-dim: rgba(251, 243, 228, 0.78);
+  --tls-line: rgba(233, 189, 106, 0.34);
+  position: absolute;
+  z-index: 30;
+  top: 72px;
+  right: 18px;
+  bottom: 18px;
+  width: min(620px, 46%);
+  display: flex;
+  flex-direction: column;
+  color: var(--tls-ink);
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(233, 189, 106, 0.16), transparent 60%),
+    linear-gradient(180deg, rgba(46, 28, 14, 0.96), rgba(26, 16, 9, 0.97));
+  border: 1px solid var(--tls-line);
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 4px rgba(233, 189, 106, 0.08),
+    0 30px 70px rgba(10, 5, 0, 0.55),
+    0 0 60px rgba(255, 190, 90, 0.12);
+  backdrop-filter: blur(10px);
+  outline: none;
+  overflow: hidden;
+}
+
+.tls-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 12px 22px;
+  border-bottom: 1px solid var(--tls-line);
+}
+
+.tls-eyebrow {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--serif);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: var(--tls-gold);
+  text-transform: uppercase;
+}
+
+.tls-eyebrow [lang='ta'] {
+  font-family: var(--tamil);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.tls-step {
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--tls-dim);
+  padding: 2px 9px;
+  border: 1px solid var(--tls-line);
+  border-radius: 999px;
+}
+
+.tls-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px 7px 10px;
+  font: 500 0.86rem var(--sans);
+  color: var(--tls-ink);
+  background: rgba(233, 189, 106, 0.1);
+  border: 1px solid var(--tls-line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.tls-close:hover,
+.tls-close:focus-visible {
+  background: rgba(233, 189, 106, 0.24);
+  border-color: var(--tls-gold);
+}
+
+.tls-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 22px 22px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(233, 189, 106, 0.4) transparent;
+}
+
+.tls-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.tls-year {
+  font: 700 2.3rem/1 var(--serif);
+  background: linear-gradient(180deg, #fff0c4, #e7b24e 60%, #b47b22);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 8px rgba(255, 190, 90, 0.35));
+}
+
+.tls-date {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 4px 12px;
+  font: 500 0.86rem/1.3 var(--sans);
+  color: #2b1708;
+  background: linear-gradient(180deg, #ffe3a3, #dba54b);
+  border-radius: 10px;
+}
+
+.tls-date [lang='ta'] {
+  font-family: var(--tamil);
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+.tls-period {
+  font: 400 0.84rem var(--sans);
+  color: var(--tls-dim);
+  padding: 4px 10px;
+  border: 1px dashed var(--tls-line);
+  border-radius: 10px;
+}
+
+.tls-title {
+  margin: 4px 0 2px;
+  font: 600 1.42rem/1.25 var(--serif);
+  color: var(--tls-gold-hi);
+  text-wrap: balance;
+}
+
+.tls-title-ta {
+  margin: 0 0 16px;
+  font: 600 1.04rem/1.5 var(--tamil);
+  color: var(--tls-gold);
+}
+
+/* the photo carousel */
+.tls-gallery {
+  margin: 0 0 18px;
+}
+
+.tls-frame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #120a05;
+  border: 1px solid var(--tls-line);
+  box-shadow: inset 0 0 0 3px rgba(233, 189, 106, 0.1), 0 10px 28px rgba(0, 0, 0, 0.4);
+}
+
+.tls-photo,
+.tls-photo-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.tls-photo {
+  z-index: 1;
+}
+
+.tls-photo.is-contain {
+  object-fit: contain;
+}
+
+.tls-photo-bg {
+  z-index: 0;
+  filter: blur(18px) brightness(0.45) saturate(0.8);
+  transform: scale(1.15);
+}
+
+/* an emblem (photo.ground 'parchment'): whole, smaller, on warm parchment */
+.tls-photo.is-emblem {
+  inset: 14%;
+  width: 72%;
+  height: 72%;
+}
+
+.tls-photo-parchment {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(ellipse at center, #fbeccb 0%, #ead09a 60%, #c99a55 100%);
+}
+
+.tls-nav {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: #2b1708;
+  background: rgba(255, 226, 163, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  opacity: 0.85;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.tls-nav:hover,
+.tls-nav:focus-visible {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.tls-nav.is-prev {
+  left: 10px;
+}
+
+.tls-nav.is-next {
+  right: 10px;
+}
+
+.tls-counter {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  bottom: 10px;
+  padding: 3px 10px;
+  font: 500 0.78rem var(--sans);
+  color: var(--tls-ink);
+  background: rgba(20, 12, 6, 0.7);
+  border: 1px solid var(--tls-line);
+  border-radius: 999px;
+}
+
+.tls-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 10px;
+  font: 400 0.9rem/1.45 var(--sans);
+  color: var(--tls-ink);
+}
+
+.tls-caption [lang='ta'] {
+  font-family: var(--tamil);
+  font-size: 0.84rem;
+  color: var(--tls-dim);
+}
+
+.tls-source {
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+  color: var(--tls-gold);
+}
+
+.tls-thumbs {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.tls-thumb {
+  flex: 0 0 auto;
+  width: 74px;
+  height: 50px;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: #120a05;
+  cursor: pointer;
+  opacity: 0.62;
+  transition: opacity 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.tls-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tls-thumb:hover,
+.tls-thumb:focus-visible {
+  opacity: 0.95;
+}
+
+.tls-thumb.is-current {
+  opacity: 1;
+  border-color: var(--tls-gold);
+  transform: translateY(-2px);
+}
+
+/* the story */
+.tls-lang {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 12px;
+  border: 1px solid var(--tls-line);
+  border-radius: 999px;
+}
+
+.tls-lang button {
+  padding: 5px 14px;
+  font: 500 0.84rem var(--sans);
+  color: var(--tls-dim);
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tls-lang button[lang='ta'] {
+  font-family: var(--tamil);
+}
+
+.tls-lang button.is-current {
+  color: #2b1708;
+  background: linear-gradient(180deg, #ffe3a3, #dba54b);
+}
+
+.tls-summary {
+  margin: 0 0 16px;
+  font: 400 1rem/1.65 var(--sans);
+  color: var(--tls-ink);
+}
+
+.tls-summary[lang='ta'],
+.tls-section p[lang='ta'],
+.tls-events [lang='ta'] {
+  font-family: var(--tamil);
+  font-size: 0.94rem;
+  line-height: 1.8;
+}
+
+.tls-section {
+  padding-top: 14px;
+  margin-top: 4px;
+  border-top: 1px solid var(--tls-line);
+}
+
+.tls-section h3 {
+  margin: 0 0 8px;
+  font: 600 0.86rem var(--serif);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tls-gold);
+}
+
+.tls-section p {
+  margin: 0 0 12px;
+  font: 400 0.95rem/1.7 var(--sans);
+  color: var(--tls-dim);
+}
+
+/* "Continuing the Legacy", after the last milestone */
+.tls-legacy {
+  margin-top: 12px;
+  padding: 14px 16px 4px;
+  border: 1px solid var(--tls-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(217, 164, 65, 0.12), rgba(217, 164, 65, 0.03));
+}
+
+.tls-legacy h3[lang='ta'] {
+  font-family: var(--tamil);
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.95rem;
+}
+
+.tls-legacy p {
+  color: var(--tls-ink);
+}
+
+.tls-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.tls-events li {
+  display: grid;
+  grid-template-columns: minmax(96px, auto) 1fr;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 12px;
+  font: 400 0.92rem/1.5 var(--sans);
+  background: rgba(233, 189, 106, 0.07);
+  border-left: 3px solid var(--tls-gold);
+  border-radius: 0 10px 10px 0;
+}
+
+.tls-event-date {
+  font: 600 0.8rem var(--sans);
+  letter-spacing: 0.02em;
+  color: var(--tls-gold-hi);
+  white-space: nowrap;
+}
+
+/* stepping through the milestones */
+.tls-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--tls-line);
+  background: rgba(20, 12, 6, 0.5);
+}
+
+.tls-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  font: 500 0.88rem var(--sans);
+  color: #2b1708;
+  background: linear-gradient(180deg, #ffe3a3, #d9a246);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s, filter 0.2s;
+}
+
+.tls-step-btn:hover:not(:disabled),
+.tls-step-btn:focus-visible {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.tls-step-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  box-shadow: none;
+}
+
+.tls-step-year {
+  font: 700 0.82rem var(--serif);
+  padding: 1px 7px;
+  background: rgba(43, 23, 8, 0.12);
+  border-radius: 999px;
+}
+
+.tls-dots {
+  display: flex;
+  gap: 7px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tls-dots button {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--tls-gold);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.tls-dots button:hover,
+.tls-dots button:focus-visible {
+  background: rgba(233, 189, 106, 0.5);
+}
+
+.tls-dots button.is-current {
+  background: var(--tls-gold-hi);
+  transform: scale(1.3);
+  box-shadow: 0 0 10px rgba(255, 210, 120, 0.8);
+}
+
+@media (max-width: 900px) {
+  .tls {
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    height: min(78vh, 760px);
+  }
+}
+
+@media (max-width: 520px) {
+  .tls-body {
+    padding: 14px 16px 18px;
+  }
+
+  .tls-step-btn span:not(.tls-step-year) {
+    display: none;
+  }
+
+  .tls-events li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tls-nav,
+  .tls-thumb,
+  .tls-step-btn,
+  .tls-dots button {
+    transition: none;
+  }
+}

@@ -1,0 +1,58 @@
+/* The Room Guide control (RoomGuide.jsx): the narration pill with, in Tamil &
+   English, a small EN | த switch joined to its right side, as one control. */
+.room-guide-control {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.room-guide-control:has(.rg-switch) .nb {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right-width: 0;
+}
+
+.rg-switch {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 1px;
+  padding: 0 8px 0 6px;
+  border: 1.5px solid #e5b849;
+  border-left: 1px solid rgba(229, 184, 73, 0.45);
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(180deg, #4a1d10 0%, #2a0f07 100%);
+  color: rgba(255, 214, 122, 0.55);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rg-switch span {
+  padding: 2px 5px;
+  border-radius: 999px;
+}
+
+.rg-switch span[lang='ta'] {
+  font-family: var(--tamil);
+}
+
+.rg-switch span.is-on {
+  background: rgba(229, 184, 73, 0.9);
+  color: #2a0f07;
+}
+
+.rg-switch:hover {
+  color: #ffd67a;
+}
+
+.rg-switch:focus-visible {
+  outline: 2px solid #ffd67a;
+  outline-offset: 2px;
+}
+
+/* the pill's own EN / த mark is only needed where there is no switch */
+.room-guide-control:has(.rg-switch) .nb-badge {
+  display: none !important;
+}

@@ -1,0 +1,365 @@
+import { memo, useMemo } from 'react'
+import * as THREE from 'three'
+import Frozen from '../Frozen'
+import InfoCard from './InfoCard'
+import RoomDecor from './RoomDecor'
+import { RoomShell } from './shared'
+import { ROOM } from '../geometry'
+import { budGeometry } from '../lotus'
+import { creamMarbleTexture, glowTexture, ringGlowTexture } from '../textures'
+import {
+  ARCH,
+  COVE_GLOW_SIZE,
+  achievementCardTexture,
+  archOutline,
+  coverTexture,
+  coveGlowTexture,
+  floorMedallionTexture,
+  floorWashTexture,
+  headerTexture,
+  nicheGeometry,
+  nicheTexture,
+  pedestalPanelTexture,
+  spineTexture,
+} from './achievementsArt'
+import { ACHIEVEMENTS } from '../../../data/content'
+
+// A golden scalloped arch fills the back wall, holding the title and three
+// milestone cards above an etched temple scene. Heritage posters and lotus pillars
+// (RoomDecor) keep the side walls; lit marble pedestals with stacks of manuscripts,
+// brass lamps and planters dress the stage, under a ring of LED light. The other
+// milestones are in the side panel. Lamps and glows are drawn, not real lights: see
+// LightRig for why the scene's light count never changes.
+const WALL_Z = ROOM.z1
+const LED = '#ffb830'
+const GOLD = { color: '#e8b64e', metalness: 0.85, roughness: 0.38, envMapIntensity: 0.55, emissive: '#9a6a1c', emissiveIntensity: 0.7 }
+const CARDS = [
+  { id: 'kannada', x: -2.85, icon: 'manuscript' },
+  { id: 'campus', x: 0, icon: 'building' },
+  { id: 'braille', x: 2.85, icon: 'braille' },
+]
+const CARD = { size: [2.6, 2], y: 2.5 }
+const STAGE_Z = -9.9 // the centre of the rings on the floor
+const PEDESTALS = [
+  { x: -2.05, books: ['திருக்குறள்', 'தொல்காப்பியம்', 'புறநானூறு'] },
+  { x: 2.05, books: ['சிலப்பதிகாரம்', 'மணிமேகலை', 'அகநானூறு'] },
+]
+const PEDESTAL = { z: -11.6, w: 1.55, h: 0.88, d: 1.05 }
+const CEILING = { z: -9.6, rings: [4.9, 4.1] }
+const DOWNLIGHTS = [
+  [-2.85, -14.1],
+  [0, -14.1],
+  [2.85, -14.1],
+  [-2.05, -11.6],
+  [2.05, -11.6],
+]
+
+const additive = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }
+
+function Glow({ position, rotationX = 0, size, color = LED, opacity = 0.3, map }) {
+  return (
+    <mesh position={position} rotation-x={rotationX}>
+      <planeGeometry args={size} />
+      <meshBasicMaterial map={map ?? glowTexture()} color={color} opacity={opacity} {...additive} />
+    </mesh>
+  )
+}
+
+/* ---------- the arch ---------- */
+
+function outlineTube(inset, radius) {
+  const points = archOutline(inset).map((p) => new THREE.Vector3(p.x, p.y, 0))
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.05), 420, radius, 6, false)
+}
+
+const GoldenArch = memo(function GoldenArch() {
+  const parts = useMemo(() => {
+    // one polygon: up the outside and over, then back along the inside
+    const outer = archOutline(0)
+    const inner = archOutline(ARCH.frame)
+    const band = new THREE.ExtrudeGeometry(new THREE.Shape([...outer, ...inner.reverse()]), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.012, bevelSegments: 2, curveSegments: 4 })
+    const bud = budGeometry()
+    return { band, bud, niche: nicheGeometry(), led: outlineTube(-0.045, 0.018), bead: outlineTube(ARCH.frame + 0.035, 0.014) }
+  }, [])
+  const gold = useMemo(() => new THREE.MeshStandardMaterial(GOLD), [])
+  const niche = useMemo(() => nicheTexture(), [])
+  const glow = useMemo(() => coveGlowTexture(), [])
+  const header = useMemo(() => headerTexture(), [])
+  return (
+    <group position-z={WALL_Z}>
+      <Glow position={[0, COVE_GLOW_SIZE[1] / 2 - 0.35, 0.01]} size={COVE_GLOW_SIZE} map={glow} opacity={0.75} />
+      <mesh geometry={parts.niche} position-z={0.015}>
+        <meshBasicMaterial map={niche} toneMapped={false} />
+      </mesh>
+      <mesh geometry={parts.band} position-z={0.02} material={gold} />
+      <mesh geometry={parts.bead} position-z={0.04} material={gold} />
+      <mesh geometry={parts.led} position-z={0.02}>
+        <meshBasicMaterial color={LED} toneMapped={false} />
+      </mesh>
+      {/* the carved lotus crest at the peak, and smaller ones on the shoulders */}
+      <mesh geometry={parts.bud} material={gold} position={[0, ARCH.top + 0.06, 0.1]} scale={[0.62, 0.62, 0.42]} />
+      {[-1, 1].map((s) => (
+        <mesh key={s} geometry={parts.bud} material={gold} position={[s * 3.6, 4.34, 0.09]} scale={[0.26, 0.26, 0.2]} />
+      ))}
+      <mesh position={[0, 4.15, 0.03]}>
+        <planeGeometry args={[4.4, 1.2]} />
+        <meshBasicMaterial map={header} transparent depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+})
+
+function AchievementCard({ item, x, icon, focusId, interactive, onFocus }) {
+  const art = useMemo(() => achievementCardTexture(item, icon), [item, icon])
+  return <InfoCard item={item} art={art} position={[x, CARD.y, WALL_Z + 0.06]} size={CARD.size} active={focusId === item.id} interactive={interactive} onFocus={onFocus} />
+}
+
+/* ---------- pedestals and manuscripts ---------- */
+
+const BOOK = { w: 0.92, d: 0.68, h: 0.14 }
+const TILTS = [0.04, -0.07, 0.05]
+
+function Manuscript({ title, index, y }) {
+  const materials = useMemo(() => {
+    const spineMap = spineTexture(title, index)
+    const coverMap = coverTexture(index)
+    const pages = new THREE.MeshStandardMaterial({ color: '#efdfbb', roughness: 0.85 })
+    const lit = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.55, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.32 })
+    const cover = lit(coverMap)
+    // BoxGeometry faces: +x, −x, +y, −y, +z (the spine, towards the visitor), −z
+    return [pages, pages, cover, cover, lit(spineMap), pages]
+  }, [title, index])
+  return (
+    <mesh position-y={y} rotation-y={TILTS[index % TILTS.length]} material={materials}>
+      <boxGeometry args={[BOOK.w, BOOK.h, BOOK.d]} />
+    </mesh>
+  )
+}
+
+const Pedestal = memo(function Pedestal({ x, books }) {
+  const marble = useMemo(() => creamMarbleTexture(1, 1), [])
+  const panel = useMemo(() => pedestalPanelTexture(), [])
+  const { z, w, h, d } = PEDESTAL
+  const slab = 0.07
+  return (
+    <group position={[x, 0, z]}>
+      <mesh position-y={(h - slab) / 2}>
+        <boxGeometry args={[w, h - slab, d]} />
+        <meshStandardMaterial map={marble} roughness={0.3} emissive="#ffe6bb" emissiveMap={marble} emissiveIntensity={0.28} />
+      </mesh>
+      <mesh position-y={h - slab / 2}>
+        <boxGeometry args={[w + 0.1, slab, d + 0.1]} />
+        <meshStandardMaterial map={marble} roughness={0.25} emissive="#ffe6bb" emissiveMap={marble} emissiveIntensity={0.34} />
+      </mesh>
+      <mesh position={[0, (h - slab) / 2, d / 2 + 0.003]}>
+        <planeGeometry args={[w - 0.3, h - slab - 0.16]} />
+        <meshBasicMaterial map={panel} toneMapped={false} />
+      </mesh>
+      {/* LED along the foot and under the top, and their glow */}
+      {[0.03, h - slab - 0.012].map((y) => (
+        <mesh key={y} position={[0, y, d / 2 + 0.012]}>
+          <boxGeometry args={[w, 0.016, 0.016]} />
+          <meshBasicMaterial color={LED} toneMapped={false} />
+        </mesh>
+      ))}
+      <Glow position={[0, 0.012, d / 2 + 0.5]} rotationX={-Math.PI / 2} size={[w + 1.6, 1.5]} opacity={0.5} />
+      {books.map((title, i) => (
+        <Manuscript key={title} title={title} index={i} y={h + 0.002 + BOOK.h * (i + 0.5)} />
+      ))}
+    </group>
+  )
+})
+
+/* ---------- brass lamps and planters ---------- */
+
+const lathe = (points, segments = 32) =>
+  new THREE.LatheGeometry(
+    points.map(([r, y]) => new THREE.Vector2(r, y)),
+    segments,
+  )
+const brass = { color: '#e0ad4a', metalness: 0.88, roughness: 0.27, emissive: '#80581a', emissiveIntensity: 0.65, side: THREE.DoubleSide }
+
+// Kuthu vilakku: the tall standing oil lamp, its bowl alight.
+const Lamp = memo(function Lamp({ position }) {
+  const body = useMemo(
+    () =>
+      lathe([[0, 0], [0.27, 0], [0.28, 0.04], [0.18, 0.1], [0.08, 0.17], [0.045, 0.26], [0.034, 0.74], [0.065, 0.8], [0.034, 0.86], [0.03, 1.2], [0.06, 1.24], [0.22, 1.3], [0.26, 1.37], [0.21, 1.35], [0.08, 1.33], [0.03, 1.38], [0.024, 1.56], [0.06, 1.61], [0.02, 1.72], [0.035, 1.76], [0, 1.84]]),
+    [],
+  )
+  const flame = useMemo(() => new THREE.ConeGeometry(0.022, 0.1, 10).translate(0, 0.05, 0), [])
+  return (
+    <group position={position}>
+      <mesh geometry={body}>
+        <meshStandardMaterial {...brass} />
+      </mesh>
+      {[-0.7, 0, 0.7].map((a) => (
+        <group key={a} position={[Math.sin(a) * 0.235, 1.38, Math.cos(a) * 0.235]}>
+          <mesh geometry={flame}>
+            <meshBasicMaterial color="#ffe0a0" toneMapped={false} />
+          </mesh>
+          <Glow position={[0, 0.05, 0]} size={[0.4, 0.46]} color={[1, 0.72, 0.3]} opacity={0.75} />
+        </group>
+      ))}
+    </group>
+  )
+})
+
+const LAMPS = [
+  [-4, 0.005, -13.8],
+  [4, 0.005, -13.8],
+]
+
+const LEAVES_PER_PLANT = 22
+
+// A broad leaf rising from the origin: narrow at both ends, creased down its
+// middle, and arching over under its own weight.
+function leafGeometry() {
+  const g = new THREE.PlaneGeometry(1, 1, 2, 10).translate(0, 0.5, 0)
+  const pos = g.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const t = pos.getY(i)
+    const across = pos.getX(i) * 2 // −1 … 1
+    const width = 0.17 * Math.sin(Math.PI * t ** 0.8)
+    pos.setXYZ(i, across * width, t * 0.92, t * t * 0.46 - Math.abs(across) * width * 0.35)
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+const Planters = memo(function Planters({ spots }) {
+  const pot = useMemo(() => lathe([[0.2, 0], [0.24, 0.04], [0.32, 0.24], [0.33, 0.38], [0.28, 0.45], [0.32, 0.5], [0.27, 0.51]]), [])
+  const leaf = useMemo(() => leafGeometry(), [])
+  const matrices = useMemo(() => {
+    const dummy = new THREE.Object3D()
+    return spots.flatMap(([x, z], p) =>
+      Array.from({ length: LEAVES_PER_PLANT }, (_, i) => {
+        dummy.position.set(x, 0.42, z)
+        dummy.rotation.set(0, 0, 0)
+        dummy.rotateY(i * 2.4 + p)
+        dummy.rotateX(0.12 + (i % 4) * 0.2)
+        dummy.scale.setScalar(0.78 + ((i * 7) % 5) * 0.08)
+        dummy.updateMatrix()
+        return dummy.matrix.clone()
+      }),
+    )
+  }, [spots])
+  return (
+    <group>
+      {spots.map(([x, z]) => (
+        <mesh key={x} geometry={pot} position={[x, 0, z]}>
+          <meshStandardMaterial {...brass} />
+        </mesh>
+      ))}
+      <instancedMesh
+        args={[leaf, undefined, matrices.length]}
+        ref={(mesh) => {
+          if (!mesh) return
+          matrices.forEach((m, i) => mesh.setMatrixAt(i, m))
+          mesh.instanceMatrix.needsUpdate = true
+        }}
+      >
+        <meshStandardMaterial color="#2f7036" emissive="#123a18" emissiveIntensity={0.55} roughness={0.45} side={THREE.DoubleSide} />
+      </instancedMesh>
+    </group>
+  )
+})
+
+const PLANTER_SPOTS = [
+  [-4.9, -12.6],
+  [4.9, -12.6],
+]
+
+/* ---------- ceiling and floor ---------- */
+
+const CeilingCove = memo(function CeilingCove() {
+  const y = ROOM.h - 0.015
+  return (
+    <group>
+      <group position={[0, y, CEILING.z]} rotation-x={Math.PI / 2}>
+        {CEILING.rings.map((r) => (
+          <group key={r}>
+            <mesh>
+              <torusGeometry args={[r, 0.03, 8, 160]} />
+              <meshBasicMaterial color={LED} toneMapped={false} />
+            </mesh>
+            <mesh>
+              <ringGeometry args={[r + 0.05, r + 0.11, 160]} />
+              <meshStandardMaterial {...GOLD} side={THREE.DoubleSide} />
+            </mesh>
+          </group>
+        ))}
+        <mesh position-z={0.004}>
+          <planeGeometry args={[(4.5 / 0.712) * 2, (4.5 / 0.712) * 2]} />
+          <meshBasicMaterial map={ringGlowTexture()} color={LED} opacity={0.42} side={THREE.DoubleSide} {...additive} />
+        </mesh>
+      </group>
+      {DOWNLIGHTS.map(([x, z]) => (
+        <group key={`${x},${z}`} position={[x, ROOM.h - 0.008, z]} rotation-x={Math.PI / 2}>
+          <mesh>
+            <circleGeometry args={[0.08, 24]} />
+            <meshBasicMaterial color="#fff2d0" toneMapped={false} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh>
+            <ringGeometry args={[0.08, 0.115, 24]} />
+            <meshStandardMaterial {...GOLD} side={THREE.DoubleSide} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+})
+
+const StageFloor = memo(function StageFloor() {
+  const medallion = useMemo(() => floorMedallionTexture(), [])
+  const wash = useMemo(() => floorWashTexture(), [])
+  return (
+    <group>
+      {/* The arch and cards' reflection in the polished marble, painted: a live
+          reflection is dearer, and its material turns black on a dark floor. */}
+      <Glow position={[0, 0.006, WALL_Z + 3]} rotationX={-Math.PI / 2} size={[10.6, 6]} map={wash} color={[1, 0.76, 0.42]} opacity={0.62} />
+      <group position={[0, 0.012, STAGE_Z]} rotation-x={-Math.PI / 2}>
+        <mesh>
+          <planeGeometry args={[2, 2]} />
+          <meshBasicMaterial map={medallion} transparent opacity={0.8} depthWrite={false} />
+        </mesh>
+        {[
+          [2.7, 2.74],
+          [2.84, 2.87],
+        ].map(([r0, r1]) => (
+          <mesh key={r0} position-z={0.002}>
+            <ringGeometry args={[r0, r1, 160]} />
+            <meshStandardMaterial {...GOLD} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  )
+})
+
+export default function AchievementsRoom({ focusId, onFocus, interactive, pillar }) {
+  return (
+    <group>
+      <RoomShell wallColor="#ecdcbd" ceilingColor="#f0e2c8" />
+      <RoomDecor posterZ={-13.6} pillar={pillar} />
+      <StageFloor />
+      <Frozen>
+        <GoldenArch />
+        {/* the downlights' pools on the back wall */}
+        {CARDS.map(({ x }) => (
+          <Glow key={x} position={[x, 3.1, WALL_Z + 0.05]} size={[3.2, 2.8]} color={[1, 0.8, 0.46]} opacity={0.16} />
+        ))}
+        {PEDESTALS.map((p) => (
+          <Pedestal key={p.x} {...p} />
+        ))}
+        {LAMPS.map((position) => (
+          <Lamp key={position[0]} position={position} />
+        ))}
+        <Planters spots={PLANTER_SPOTS} />
+        <CeilingCove />
+      </Frozen>
+      {CARDS.map(({ id, x, icon }) => (
+        <AchievementCard key={id} item={ACHIEVEMENTS.find((a) => a.id === id)} x={x} icon={icon} focusId={focusId} interactive={interactive} onFocus={onFocus} />
+      ))}
+    </group>
+  )
+}

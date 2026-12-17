@@ -1,0 +1,45 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Secrets (ElevenLabs API key) - never commit
+.env
+.env.*
+!.env.example
+
+# admin dashboard: automatic backups of public/data/admin/*.json
+public/data/admin/.history/
+
+# the live visitor counter's data (hashed addresses, locations): server/visitors.mjs
+/data/
+
+# Large media: too big for GitHub (files over 100 MB are refused). They stay on this
+# computer and go to the website with `npm run deploy`; keep a separate copy of them.
+/public/Audio files/
+/public/video archive/
+/public/News Letters 1-18/
+/public/cict publications- pdf
+
+# Claude Code's local settings on this computer
+.claude/settings.local.json

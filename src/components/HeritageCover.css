@@ -1,0 +1,78 @@
+/* The heritage cover drawn for Books-room titles that have no cover scan (the 3D shelf draws the same design: textures.js drawHeritageCover). */
+.hc {
+  --c1: #5a2c14;
+  --c2: #2c1408;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6%;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 10% 9% 8%;
+  overflow: hidden;
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 18%, rgba(255, 220, 140, 0.18), transparent 70%),
+    linear-gradient(160deg, var(--c1), var(--c2));
+  box-shadow:
+    inset 0 0 0 2px rgba(240, 199, 102, 0.75),
+    inset 0 0 0 7px rgba(0, 0, 0, 0.18),
+    inset 0 0 0 8px rgba(240, 199, 102, 0.4);
+  color: #fbe7b5;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.hc.is-research { --c1: #6e1218; --c2: #3e080b; }
+.hc.is-critical { --c1: #5a3a12; --c2: #2e1c06; }
+.hc.is-translations { --c1: #23415a; --c2: #10202e; }
+.hc.is-tolkappiyam { --c1: #3e4a1c; --c2: #1f260c; }
+.hc.is-manimekalai { --c1: #4a2a5a; --c2: #24122e; }
+.hc.is-tirukkural { --c1: #7a3a10; --c2: #3e1a06; }
+.hc.is-learn { --c1: #1e5a52; --c2: #0c2e2a; }
+
+.hc-emblem {
+  flex: none;
+  width: 22%;
+  aspect-ratio: 98 / 127;
+  background: linear-gradient(180deg, #ffe8a0, #d4a24c 50%, #a8701e);
+  -webkit-mask: url('/ui/landing/emblem.png') center / contain no-repeat;
+  mask: url('/ui/landing/emblem.png') center / contain no-repeat;
+}
+
+.hc-cat {
+  font-family: 'Cinzel', serif;
+  font-size: 0.62em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.hc-title {
+  display: -webkit-box;
+  margin: auto 0;
+  overflow: hidden;
+  font-family: 'Noto Serif', Georgia, serif;
+  font-size: 0.86em;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+
+.hc-title[lang='ta'] {
+  font-family: 'Noto Serif Tamil', serif;
+}
+
+.hc-no {
+  padding: 1px 8px;
+  border: 1px solid rgba(240, 199, 102, 0.6);
+  border-radius: 999px;
+  font-size: 0.66em;
+  font-weight: 700;
+}

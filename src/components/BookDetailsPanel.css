@@ -1,0 +1,415 @@
+/* A book's catalogue entry: a mahogany frame with gold edging around dark teak. */
+
+.bd-layer {
+  --bd-mahogany: #2a150b;
+  --bd-mahogany-hi: #4a2614;
+  --bd-gold: #c59b27;
+  --bd-gold-bright: #e5b849;
+  --bd-rule: rgba(197, 155, 39, 0.4);
+  --bd-teak: #1e120b;
+  --bd-text: #f7eedd;
+  --bd-sandal: #f5ebe0;
+  --bd-sandal-ink: #2c1a0e;
+  --bd-reading: 'Noto Serif Tamil', 'Nirmala UI', Georgia, 'Times New Roman', serif;
+}
+
+.bd-layer.is-closing {
+  animation: bd-fade-out 0.2s both;
+}
+
+.bd {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(940px, 100%);
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+  border: 1px solid var(--bd-gold);
+  border-radius: 6px;
+  background: var(--bd-teak);
+  /* a second gold rule just inside the frame */
+  box-shadow:
+    0 0 0 4px var(--bd-mahogany),
+    0 0 0 5px var(--bd-rule),
+    0 34px 80px -18px rgba(0, 0, 0, 0.85);
+  animation: bd-open 0.34s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.is-closing .bd {
+  animation: bd-close 0.2s ease-in both;
+}
+
+.bd-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  scrollbar-color: var(--bd-gold) var(--bd-teak);
+  scrollbar-width: thin;
+}
+
+.bd-scroll:focus-visible {
+  outline: 2px solid var(--bd-gold-bright);
+  outline-offset: -3px;
+}
+
+/* top-right: the language switch and the close button */
+.bd-tools {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bd-missing {
+  font-size: 14px;
+  font-style: italic;
+  opacity: 0.75;
+}
+
+/* bilingual: the Tamil title and text under the English */
+.bd-tamil h3 {
+  margin: 0 0 6px;
+  color: var(--bd-gold-bright);
+  font-family: var(--bd-reading);
+  font-size: clamp(19px, 2.4vw, 25px);
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.bd-tamil .bd-subtitle {
+  margin: 0 0 6px;
+}
+
+.bd-tamil .bd-description {
+  margin-top: 14px;
+}
+
+.bd-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--bd-gold);
+  border-radius: 50%;
+  background: rgba(30, 18, 11, 0.9);
+  color: var(--bd-gold-bright);
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.bd-close:hover {
+  background: var(--bd-mahogany-hi);
+  box-shadow: 0 0 16px rgba(229, 184, 73, 0.45);
+}
+
+/* ---------- top: cover and titles ---------- */
+
+.bd-hero {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  padding: 68px 64px 32px 36px;
+  border-bottom: 3px double var(--bd-gold);
+  background: linear-gradient(135deg, var(--bd-mahogany-hi), var(--bd-mahogany) 68%);
+}
+
+.bd-cover {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 150px;
+}
+
+.bd-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--bd-gold);
+  border-radius: 2px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+  animation: bd-cover-in 0.46s 0.06s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+/* a title without a cover scan wears the heritage cover, in a cover's proportions */
+.bd-cover .hc {
+  aspect-ratio: 5 / 7;
+  height: auto;
+  font-size: 15px;
+  box-shadow:
+    inset 0 0 0 2px rgba(240, 199, 102, 0.75),
+    inset 0 0 0 7px rgba(0, 0, 0, 0.18),
+    inset 0 0 0 8px rgba(240, 199, 102, 0.4),
+    0 10px 25px rgba(0, 0, 0, 0.6);
+  animation: bd-cover-in 0.46s 0.06s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.bd-subject {
+  margin-bottom: 10px;
+  color: var(--bd-gold-bright);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.bd-titles h2 {
+  margin: 0;
+  color: var(--bd-gold-bright);
+  font-family: var(--bd-reading);
+  font-size: clamp(22px, 3vw, 31px);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.bd-also {
+  margin-top: 8px;
+  color: var(--bd-text);
+  font-family: var(--bd-reading);
+  font-size: clamp(16px, 2vw, 20px);
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.bd-subtitle {
+  margin-top: 8px;
+  color: var(--bd-text);
+  font-family: var(--bd-reading);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* ---------- body: description and facts ---------- */
+
+.bd-content {
+  padding: 30px 40px 36px;
+  background: var(--bd-teak);
+  color: var(--bd-text);
+}
+
+/* the reading block: sandal, framed, inside the dark wood */
+.bd-description {
+  padding: 30px 36px;
+  border: 1px solid rgba(197, 155, 39, 0.3);
+  border-radius: 3px;
+  background: var(--bd-sandal);
+  box-shadow: inset 0 0 15px rgba(180, 140, 90, 0.2);
+  color: var(--bd-sandal-ink);
+  font-family: var(--bd-reading);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.85;
+}
+
+.bd-description p {
+  max-width: 72ch;
+  margin-inline: auto;
+  overflow-wrap: break-word;
+}
+
+.bd-description p + p {
+  margin-top: 0.9em;
+}
+
+/* the paragraph being narrated, while the player's CC is on */
+.bd-description p {
+  transition:
+    background-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+/* the catalogue's own text where it is in another language (Hindi, Telugu) */
+.bd-original h3 {
+  margin: 0 0 10px;
+  color: var(--bd-gold-bright);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+/* the player's expand button: the reader takes the whole screen */
+.bd.is-expanded {
+  width: min(1280px, calc(100vw - 24px));
+  height: calc(100vh - 24px);
+  height: calc(100dvh - 24px);
+  max-height: none;
+}
+
+.bd.is-expanded .bd-description p {
+  max-width: 82ch;
+  font-size: 1.06em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-description p {
+    transition: none;
+  }
+}
+
+.bd-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 26px 0 22px;
+}
+
+.bd-divider::before,
+.bd-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--bd-rule);
+}
+
+.bd-divider svg {
+  flex: none;
+  fill: #d4af37;
+}
+
+.bd-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 32px;
+  margin: 0;
+}
+
+.bd-facts dt {
+  color: var(--bd-gold-bright);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bd-facts dd {
+  margin: 2px 0 0;
+  color: var(--bd-text);
+  font-family: var(--bd-reading);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- loading and unavailable ---------- */
+
+.bd-message {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: 56px 48px;
+  background: var(--bd-teak);
+  color: var(--bd-text);
+  font-family: var(--bd-reading);
+  font-size: 18px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* ---------- motion ---------- */
+
+@keyframes bd-open {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.975);
+  }
+}
+
+@keyframes bd-close {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+@keyframes bd-cover-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+@keyframes bd-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd,
+  .is-closing .bd,
+  .bd-layer.is-closing,
+  .bd-cover img {
+    animation: none;
+  }
+
+  .bd-scroll {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---------- smaller screens ---------- */
+
+@media (max-width: 760px) {
+  .bd-hero {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 22px;
+    padding: 64px 56px 24px 24px;
+  }
+
+  .bd-content {
+    padding: 24px 24px 30px;
+  }
+
+  .bd-description {
+    padding: 24px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .bd-layer {
+    padding: 10px;
+  }
+
+  .bd {
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+
+  .bd-hero {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding: 64px 20px 24px;
+    text-align: center;
+  }
+
+  .bd-cover {
+    width: 220px;
+  }
+
+  .bd-content {
+    padding: 14px 12px 26px;
+  }
+
+  .bd-description {
+    padding: 20px 16px;
+  }
+
+  .bd-facts {
+    padding-inline: 6px;
+  }
+
+  .bd-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

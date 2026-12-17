@@ -1,0 +1,52 @@
+/* "Listen in English" / "Listen in Tamil" (ListenButtons.jsx), side by side, wrapping
+   onto a second line where there's no room. */
+.listen-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  margin: 10px 0 4px;
+}
+
+.listen-pair .nb {
+  font-size: 13px;
+}
+
+.listen-pair .nb-label-ta {
+  font-size: 11.5px;
+}
+
+/* the one-line pills: in the top bar, and in the books' page bars */
+.listen-pair.is-compact {
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.listen-pair.is-compact .nb {
+  white-space: nowrap;
+}
+
+/* the atrium book's page bar: small round pills, each marked with its language
+   (EN, த, हि), since the bar has no room for their words */
+.bk-listen {
+  margin: 0 6px;
+}
+
+/* (the bar makes every button a 42 px circle: these are pills) */
+.bk-listen .nb.is-compact {
+  display: inline-flex;
+  width: auto;
+  height: 38px;
+  padding: 4px 11px 4px 5px;
+  border-radius: 999px;
+}
+
+.bk-listen .nb.is-compact .nb-label,
+.bk-listen .nb.is-compact .nb-wave {
+  display: none;
+}
+
+.bk-listen .nb.is-compact .nb-badge {
+  display: inline;
+}

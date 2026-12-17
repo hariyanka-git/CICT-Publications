@@ -1,0 +1,69 @@
+/* in a script whose letters join or stack, no tracking anywhere (LanguageContext) */
+html[data-script='joined'] body * {
+  letter-spacing: normal !important;
+}
+
+:root {
+  --bg: #f3ece2;
+  --text: #fbf6ee;
+  --text-dim: rgba(251, 246, 238, 0.8);
+  --text-mute: rgba(251, 246, 238, 0.56);
+  --gold: #e6b47a;
+  --gold-hi: #f6d7a8;
+  --glass: rgba(30, 23, 16, 0.8);
+  --glass-line: rgba(255, 240, 220, 0.16);
+  --line: rgba(230, 180, 122, 0.32);
+  --cream: #f3e9d8;
+  --sidebar-w: 272px;
+
+  --sans: 'Outfit', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --serif: 'Cinzel', 'Times New Roman', serif;
+  --tamil: 'Noto Serif Tamil', 'Nirmala UI', Latha, serif;
+
+  font: 16px/1.5 var(--sans);
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}

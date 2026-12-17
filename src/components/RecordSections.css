@@ -1,0 +1,424 @@
+/* The institute's 2024 record (RecordSections.jsx): dark brown and gold, English
+   above Tamil, scrolling on its own wherever it sits. */
+
+.rec {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 4px 24px 24px;
+  color: var(--text);
+}
+
+.rec-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.rec-scroll:focus-visible {
+  outline: 2px solid rgba(230, 180, 122, 0.6);
+  outline-offset: -2px;
+}
+
+.rec [lang='ta'],
+.rec-modal [lang='ta'] {
+  font-family: var(--tamil);
+}
+
+/* in the Video Gallery, which scrolls itself */
+.vg-record {
+  margin-top: 40px;
+  padding: 24px 0 0;
+  border-top: 1px solid rgba(229, 184, 73, 0.3);
+}
+
+.rec-ta {
+  display: block;
+  font-size: 0.92em;
+  line-height: 1.55;
+  color: var(--gold-hi);
+}
+
+.rec-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(230, 180, 122, 0.28);
+}
+
+.rec-head h3 {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--gold);
+  letter-spacing: 0.01em;
+}
+
+.rec-lead {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+.rec-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-stats li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid rgba(230, 180, 122, 0.35);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(230, 180, 122, 0.14), rgba(230, 180, 122, 0.03));
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+.rec-stats strong {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--gold-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-chips li {
+  padding: 3px 10px;
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.rec-chips li span {
+  color: var(--gold-hi);
+}
+
+.rec-items {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-items.is-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+}
+
+.rec-items.is-people {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+}
+
+.rec-items.is-list {
+  gap: 6px;
+}
+
+/* numbered lists sit two abreast in the wide dialog */
+.rec-modal .rec-items.is-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+}
+
+.is-list .rec-title-ta {
+  margin-top: 1px;
+  line-height: 1.45;
+}
+
+.rec-item {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.is-list .rec-item {
+  align-items: baseline;
+  padding: 9px 12px;
+  border-radius: 10px;
+}
+
+.is-people .rec-item {
+  border-color: rgba(230, 180, 122, 0.32);
+  background: linear-gradient(180deg, rgba(230, 180, 122, 0.1), rgba(255, 255, 255, 0.02));
+}
+
+.rec-item-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rec-index {
+  flex: none;
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-tag {
+  margin-bottom: 4px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.rec-tag span {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.rec-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.is-list .rec-title {
+  font-size: 14px;
+}
+
+.rec-count {
+  flex: none;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--gold-hi);
+}
+
+.rec-title-ta {
+  margin-top: 2px;
+  font-size: 13.5px;
+}
+
+.rec-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-mute);
+}
+
+.rec-meta svg {
+  flex: none;
+  color: var(--gold);
+}
+
+.rec-text {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+.rec-text[lang='ta'] {
+  color: var(--gold-hi);
+  opacity: 0.92;
+}
+
+.rec-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.rec-people li::marker {
+  color: var(--gold);
+  font-size: 11.5px;
+}
+
+.rec-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.rec-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--gold-hi);
+  text-decoration: underline;
+  text-decoration-color: rgba(246, 215, 168, 0.4);
+  text-underline-offset: 3px;
+}
+
+.rec-links a:hover {
+  text-decoration-color: currentColor;
+}
+
+.rec-source {
+  font-size: 12px;
+  color: var(--text-mute);
+}
+
+/* a heading over a section's items, after its introduction */
+.rec-list-title {
+  margin: 16px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+
+.rec-list-title .rec-ta {
+  margin-top: 1px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* labelled facts on a card: a date, the award years */
+.rec-facts {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.rec-facts div {
+  display: grid;
+  grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr);
+  gap: 2px 10px;
+  align-items: baseline;
+}
+
+.rec-facts dt {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.rec-facts dt span {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.rec-facts dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* the record's parts, as tabs above it */
+.rec-tabs {
+  display: flex;
+  flex: none; /* in the dialog's column, the record below takes the squeeze */
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 24px 14px;
+}
+
+.rec-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 7px 14px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.rec-tabs button [lang='ta'] {
+  font-family: var(--tamil);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--gold-hi);
+  opacity: 0.85;
+}
+
+.rec-tabs button:hover {
+  border-color: rgba(230, 180, 122, 0.5);
+  color: var(--text);
+}
+
+.rec-tabs button.active {
+  border-color: rgba(230, 180, 122, 0.75);
+  background: linear-gradient(160deg, rgba(230, 180, 122, 0.26), rgba(230, 180, 122, 0.08));
+  color: var(--text);
+}
+
+.rec-tabs button:focus-visible {
+  outline: 2px solid rgba(230, 180, 122, 0.8);
+  outline-offset: 2px;
+}
+
+/* on a phone the tabs scroll sideways in one row, rather than taking half the screen */
+@media (max-width: 640px) {
+  .rec-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0 16px 12px;
+    scrollbar-width: none;
+  }
+
+  .rec-tabs button {
+    flex: none;
+  }
+
+  .rec {
+    padding: 4px 16px 20px;
+  }
+
+  .rec-facts div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* the dialog for the rooms without a side panel */
+.rec-modal {
+  width: min(980px, 100%);
+  height: auto;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+}
+
+.rec-modal .pdf-modal-head h2 .rec-ta {
+  margin-top: 2px;
+  font-size: 15px;
+}

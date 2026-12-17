@@ -1,0 +1,1380 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Html, useCursor } from '@react-three/drei'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import Frozen from '../Frozen'
+import KuthuVilakku from '../KuthuVilakku'
+import { ABOUT_ARCH, ABOUT_PATHWAYS } from '../geometry'
+import { useImageTexture } from './useImageTexture'
+import { RoomShell } from './shared'
+import { glowTexture } from '../textures'
+import { TeamPlate } from '../../MeetTheTeamView'
+import { playChime } from '../../../utils/audio'
+
+// The About Us room: a lamp-lit cavern with two arched pathways. The left tunnel
+// leads to About CICT and the right to Meet the Team. Between them stand the
+// institute's name and an open manuscript on a stone altar. Clicking an arch sends
+// its pathway id through `onFocus`; the Director then flies the camera down that
+// tunnel and App mounts the destination view. Nearly everything here is unlit, with
+// its light painted in, so the cave costs little however many lamps it shows.
+
+const { x: ARCH_X, z: ARCH_Z, w: ARCH_W, h: ARCH_H, length: TUNNEL_LENGTH } = ABOUT_ARCH
+const SPRING = ARCH_H - ARCH_W / 2
+const ROCK_LIP = 0.36 // width of the carved stone around each arch
+const FACE = { w: 12, h: 6 }
+const CEILING_Y = 5.95
+const FLOOR = { w: 12, z0: -3.2, z1: ARCH_Z, tile: 1.7 }
+const FLOOR_MEDALLION = { x: 0, z: -9.1, r: 2.6 }
+const ALTAR_Z = -12.75
+const PLATE = { y: 1.52, w: 2.4, h: 2.7 } // the team's plate on its tunnel's end wall: centre height and size
+const COVE = '#ffb830'
+const GOLD = '#e6b566'
+const SERIF = 'Cinzel, "Times New Roman", serif'
+const TEXT_SERIF = 'Georgia, "Times New Roman", serif'
+const TAMIL = '"Noto Serif Tamil", "Nirmala UI", Latha, serif'
+
+// carved around the arches: Tirukkuṟaḷ 1 and Puṟanāṉūṟu 192
+const EPIGRAPHY = ['அகர முதல எழுத்தெல்லாம் ஆதி பகவன் முதற்றே உலகு', 'யாதும் ஊரே யாவரும் கேளிர்']
+
+function Glow({ position, rotation, size, color = [1, 0.66, 0.22], opacity = 0.5 }) {
+  return (
+    <mesh position={position} rotation={rotation} raycast={() => null}>
+      <planeGeometry args={size} />
+      <meshBasicMaterial map={glowTexture()} color={color} transparent opacity={opacity} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+    </mesh>
+  )
+}
+
+/* ---------- canvas-drawn surfaces, drawn once ---------- */
+
+const cache = new Map()
+function canvasTexture(key, w, h, draw, repeat) {
+  if (cache.has(key)) return cache.get(key)
+  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h })
+  draw(canvas.getContext('2d'), w, h)
+  const t = new THREE.CanvasTexture(canvas)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping
+  cache.set(key, t)
+  return t
+}
+
+const seeded = (start) => {
+  let seed = start
+  return () => (seed = (seed * 16807) % 2147483647) / 2147483647
+}
+
+// Warm carved stone: mottling, then long strata and a few cracks. Tiles sideways.
+const rockTexture = () =>
+  canvasTexture(
+    'rock',
+    1024,
+    1024,
+    (ctx, W, H) => {
+      ctx.fillStyle = '#8a6540'
+      ctx.fillRect(0, 0, W, H)
+      const rnd = seeded(97)
+      for (let i = 0; i < 1500; i++) {
+        const x = rnd() * W
+        const y = rnd() * H
+        const r = 12 + rnd() * 70
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+        g.addColorStop(0, rnd() > 0.55 ? 'rgba(38,22,10,0.2)' : 'rgba(196,150,98,0.12)')
+        g.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = g
+        ctx.fillRect(x - r, y - r, r * 2, r * 2)
+      }
+      ctx.lineCap = 'round'
+      for (let i = 0; i < 46; i++) {
+        let x = -20
+        let y = rnd() * H
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        while (x < W + 20) {
+          x += 30 + rnd() * 50
+          y += (rnd() - 0.5) * 22
+          ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = `rgba(30,17,8,${0.12 + rnd() * 0.26})`
+        ctx.lineWidth = 1 + rnd() * 3.5
+        ctx.stroke()
+      }
+      for (let i = 0; i < 26; i++) {
+        let x = rnd() * W
+        let y = rnd() * H
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        for (let k = 0; k < 7; k++) {
+          x += (rnd() - 0.5) * 60
+          y += 12 + rnd() * 34
+          ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = 'rgba(22,12,5,0.5)'
+        ctx.lineWidth = 1.5 + rnd() * 2
+        ctx.stroke()
+      }
+    },
+    true,
+  )
+
+function metalFill(ctx, y0, y1) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1)
+  g.addColorStop(0, '#fff0c4')
+  g.addColorStop(0.55, '#f0c777')
+  g.addColorStop(1, '#c08d40')
+  return g
+}
+
+// Lines of inscription cut into the rock, catching the lamplight.
+function inscribe(ctx, x, y, width, lineH, lines, alpha) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(x, y, width, lineH * lines)
+  ctx.clip()
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'top'
+  ctx.font = `600 ${lineH * 0.72}px ${TAMIL}`
+  for (let i = 0; i < lines; i++) {
+    const text = `${EPIGRAPHY[i % EPIGRAPHY.length]}  ·  `.repeat(4)
+    ctx.fillStyle = `rgba(44,24,8,${alpha})`
+    ctx.fillText(text, x - i * lineH * 0.7 + 2, y + i * lineH + 2)
+    ctx.fillStyle = `rgba(255,205,120,${alpha})`
+    ctx.fillText(text, x - i * lineH * 0.7, y + i * lineH)
+  }
+  ctx.restore()
+}
+
+// The rock face between and around the arches, with the institute's name on it.
+const faceTexture = () =>
+  canvasTexture('about-face', 3072, 1536, (ctx, W, H) => {
+    const k = W / FACE.w
+    const cx = W / 2
+    const yAt = (m) => H - m * k
+    const xAt = (m) => cx + m * k
+    ctx.fillStyle = ctx.createPattern(rockTexture().image, 'repeat')
+    ctx.fillRect(0, 0, W, H)
+    // the rock darkens away from the lit middle and the arch mouths
+    const shade = ctx.createRadialGradient(cx, H * 0.62, H * 0.08, cx, H * 0.55, W * 0.56)
+    shade.addColorStop(0, 'rgba(70,38,14,0.28)')
+    shade.addColorStop(0.5, 'rgba(32,17,7,0.62)')
+    shade.addColorStop(1, 'rgba(10,5,2,0.9)')
+    ctx.fillStyle = shade
+    ctx.fillRect(0, 0, W, H)
+    for (const side of [-1, 1]) {
+      const g = ctx.createRadialGradient(xAt(side * ARCH_X), yAt(1.8), k * 1.2, xAt(side * ARCH_X), yAt(1.8), k * 4)
+      g.addColorStop(0, 'rgba(255,162,62,0.5)')
+      g.addColorStop(1, 'rgba(255,150,50,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, W, H)
+    }
+    // inscriptions on the rock above and inside the arches' shoulders
+    for (const side of [-1, 1]) {
+      inscribe(ctx, xAt(side * 1.72 - 0.28), yAt(1.62), 0.56 * k, 0.11 * k, 9, 0.3)
+      inscribe(ctx, xAt(side * ARCH_X - 1.9), yAt(5.92), 3.8 * k, 0.1 * k, 2, 0.24)
+    }
+            // the name, in the middle of the wall
+    const line = (y, half) => {
+      for (const side of [-1, 1]) {
+        const g = ctx.createLinearGradient(cx + side * 0.12 * k, 0, cx + side * half * k, 0)
+        g.addColorStop(0, GOLD)
+        g.addColorStop(1, 'rgba(230,181,102,0)')
+        ctx.fillStyle = g
+        ctx.fillRect(Math.min(cx + side * 0.12 * k, cx + side * half * k), yAt(y) - 2, (half - 0.12) * k, 4)
+      }
+      ctx.save()
+      ctx.translate(cx, yAt(y))
+      ctx.rotate(Math.PI / 4)
+      ctx.fillStyle = GOLD
+      ctx.fillRect(-9, -9, 18, 18)
+      ctx.restore()
+    }
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.shadowColor = 'rgba(12,6,2,0.85)'
+    ctx.shadowBlur = 14
+    ctx.fillStyle = '#fbf0d8'
+    ctx.font = `600 ${0.27 * k}px ${TEXT_SERIF}`
+    ctx.fillText('CICT Publications', cx, yAt(4.72))
+    ctx.font = `600 ${0.2 * k}px ${TAMIL}`
+    ctx.fillText('செம்மொழித் தமிழாய்வு மத்திய நிறுவனம்', cx, yAt(4.42), 3.6 * k)
+    ctx.fillStyle = metalFill(ctx, yAt(4.02), yAt(3.42))
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '10px'
+    ctx.font = `600 ${0.56 * k}px ${SERIF}`
+    ctx.fillText('ABOUT US', cx + 5, yAt(3.72), 3.6 * k)
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
+    ctx.shadowBlur = 8
+    line(3.32, 1.7)
+    ctx.fillStyle = '#f0c777'
+    ctx.font = `600 ${0.3 * k}px ${TAMIL}`
+    ctx.fillText('எங்களைப் பற்றி', cx, yAt(3.05))
+    line(2.78, 1.3)
+    ctx.fillStyle = '#fbf0d8'
+    ctx.font = `500 ${0.19 * k}px ${TEXT_SERIF}`
+    ;['Explore CICT — dedicated to the research,', 'preservation, and promotion of Classical', 'Tamil and its rich heritage.'].forEach((text, i) => ctx.fillText(text, cx, yAt(2.46 - i * 0.26), 3.65 * k))
+    ctx.shadowBlur = 0
+  })
+
+function archPath(Kind, w, h, grow = 0) {
+  const hw = w / 2 + grow
+  const path = new Kind()
+  path.moveTo(-hw, 0)
+  path.lineTo(-hw, SPRING)
+  path.absarc(0, SPRING, hw, Math.PI, 0, true)
+  path.lineTo(hw, 0)
+  path.closePath()
+  return path
+}
+
+// The carved band around an arch: gold-lit stone with the verse running up, over
+// and down it, letter by letter.
+const ringTexture = () =>
+  canvasTexture('about-ring', 1024, 1400, (ctx, W, H) => {
+    const span = ARCH_W + ROCK_LIP * 2
+    const k = W / span
+    const height = ARCH_H + ROCK_LIP
+    const scaleY = H / (height * k)
+    ctx.scale(1, scaleY)
+    const g = ctx.createLinearGradient(0, 0, W, 0)
+    g.addColorStop(0, '#6d4720')
+    g.addColorStop(0.5, '#a97a3a')
+    g.addColorStop(1, '#6d4720')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, W, H / scaleY)
+    const cx = W / 2
+    const floorY = height * k
+    const radius = (ARCH_W / 2 + ROCK_LIP / 2) * k
+    const springY = floorY - SPRING * k
+    const leg = SPRING * k
+    const arc = Math.PI * radius
+    const letters = [...new Intl.Segmenter('ta', { granularity: 'grapheme' }).segment(EPIGRAPHY.join(' · ').concat(' · ').repeat(5))].map((s) => s.segment)
+    const step = 0.13 * k
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = `600 ${0.135 * k}px ${TAMIL}`
+    ctx.shadowColor = 'rgba(255,190,90,0.7)'
+    ctx.shadowBlur = 6
+    ctx.fillStyle = '#ffdb97'
+    for (let d = step / 2, i = 0; d < leg * 2 + arc; d += step, i++) {
+      let x
+      let y
+      let turn
+      if (d < leg) {
+        x = cx - radius
+        y = floorY - d
+        turn = 0
+      } else if (d < leg + arc) {
+        const a = (d - leg) / radius
+        x = cx - Math.cos(a) * radius
+        y = springY - Math.sin(a) * radius
+        turn = a
+      } else {
+        x = cx + radius
+        y = springY + (d - leg - arc)
+        turn = Math.PI
+      }
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(turn)
+      ctx.fillText(letters[i % letters.length], 0, 0)
+      ctx.restore()
+    }
+    ctx.shadowBlur = 0
+  })
+
+// The signs over the arches: a teak plaque with a gold edge, its icon in a medallion.
+function drawPlaque(ctx, W, H, icon, en, ta) {
+  const x0 = 26
+  const y0 = 54
+  const x1 = W - 26
+  const y1 = H - 40
+  const outline = () => {
+    ctx.beginPath()
+    ctx.moveTo(x0 + 40, y0)
+    ctx.quadraticCurveTo(W * 0.3, y0 + 2, W / 2 - 110, y0 - 12)
+    ctx.quadraticCurveTo(W / 2, y0 - 52, W / 2 + 110, y0 - 12)
+    ctx.quadraticCurveTo(W * 0.7, y0 + 2, x1 - 40, y0)
+    ctx.quadraticCurveTo(x1, y0, x1, y0 + 42)
+    ctx.lineTo(x1, y1 - 40)
+    ctx.quadraticCurveTo(x1, y1, x1 - 40, y1)
+    ctx.quadraticCurveTo(W / 2, y1 + 34, x0 + 40, y1)
+    ctx.quadraticCurveTo(x0, y1, x0, y1 - 40)
+    ctx.lineTo(x0, y0 + 42)
+    ctx.quadraticCurveTo(x0, y0, x0 + 40, y0)
+    ctx.closePath()
+  }
+  ctx.shadowColor = 'rgba(255,176,70,1)'
+  ctx.shadowBlur = 26
+  outline()
+  const wood = ctx.createLinearGradient(0, y0, 0, y1)
+  wood.addColorStop(0, '#3a2311')
+  wood.addColorStop(1, '#201108')
+  ctx.fillStyle = wood
+  ctx.fill()
+  ctx.strokeStyle = '#f4c873'
+  ctx.lineWidth = 9
+  outline()
+  ctx.stroke()
+  ctx.shadowBlur = 0
+  ctx.strokeStyle = 'rgba(244,200,115,0.55)'
+  ctx.lineWidth = 2.5
+  ctx.strokeRect(x0 + 22, y0 + 22, x1 - x0 - 44, y1 - y0 - 44)
+  // the medallion and its icon
+  const cx = W / 2
+  const cy = y0 + 42
+  ctx.beginPath()
+  ctx.arc(cx, cy, 58, 0, Math.PI * 2)
+  ctx.fillStyle = '#26150a'
+  ctx.fill()
+  ctx.strokeStyle = '#f4c873'
+  ctx.lineWidth = 5
+  ctx.stroke()
+  ctx.fillStyle = '#f7d48b'
+  ctx.strokeStyle = '#f7d48b'
+  if (icon === 'temple') {
+    ctx.beginPath()
+    ctx.moveTo(cx - 37, cy - 12)
+    ctx.lineTo(cx, cy - 34)
+    ctx.lineTo(cx + 37, cy - 12)
+    ctx.closePath()
+    ctx.fill()
+    for (const dx of [-27, -9, 9, 27]) ctx.fillRect(cx + dx - 4, cy - 7, 8, 28)
+    ctx.fillRect(cx - 38, cy + 24, 76, 8)
+  } else {
+    const bust = (dx, dy, r) => {
+      ctx.beginPath()
+      ctx.arc(cx + dx, cy + dy - r * 1.05, r, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(cx + dx - r * 1.65, cy + dy + r * 1.4)
+      ctx.quadraticCurveTo(cx + dx - r * 1.6, cy + dy + r * 0.05, cx + dx, cy + dy + r * 0.05)
+      ctx.quadraticCurveTo(cx + dx + r * 1.6, cy + dy + r * 0.05, cx + dx + r * 1.65, cy + dy + r * 1.4)
+      ctx.closePath()
+      ctx.fill()
+    }
+    bust(-25, 5, 10)
+    bust(25, 5, 10)
+    ctx.save()
+    ctx.lineWidth = 5
+    ctx.strokeStyle = '#26150a'
+    ctx.beginPath()
+    ctx.arc(cx, cy - 8, 15, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.restore()
+    bust(0, 5, 14)
+  }
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.shadowColor = 'rgba(255,190,100,0.75)'
+  ctx.shadowBlur = 12
+  ctx.fillStyle = '#fff4dc'
+  ctx.font = `700 74px ${TEXT_SERIF}`
+  ctx.fillText(en, cx, y0 + 152, x1 - x0 - 90)
+  ctx.font = `600 56px ${TAMIL}`
+  ctx.fillText(ta, cx, y0 + 234, x1 - x0 - 90)
+  ctx.shadowBlur = 0
+}
+
+const SIGNS = {
+  cict: { icon: 'temple', en: 'About CICT', ta: 'நிறுவனம் பற்றி' },
+  team: { icon: 'team', en: 'Meet the Team', ta: 'எங்கள் குழுவினர்' },
+}
+const signTexture = (id) =>
+  canvasTexture(`about-sign-${id}`, 1024, 420, (ctx, W, H) => drawPlaque(ctx, W, H, SIGNS[id].icon, SIGNS[id].en, SIGNS[id].ta))
+
+// A tall red banner with a gold edge: the letter அ, or the team icon's bust.
+const bannerTexture = (id) =>
+  canvasTexture(`about-banner-${id}`, 256, 768, (ctx, W, H) => {
+    ctx.beginPath()
+    ctx.moveTo(14, 16)
+    ctx.lineTo(W - 14, 16)
+    ctx.lineTo(W - 14, H - 110)
+    ctx.lineTo(W / 2, H - 14)
+    ctx.lineTo(14, H - 110)
+    ctx.closePath()
+    const cloth = ctx.createLinearGradient(0, 0, W, 0)
+    cloth.addColorStop(0, '#5d1011')
+    cloth.addColorStop(0.5, '#951d1e')
+    cloth.addColorStop(1, '#5d1011')
+    ctx.fillStyle = cloth
+    ctx.fill()
+    ctx.strokeStyle = '#e7bb68'
+    ctx.lineWidth = 8
+    ctx.stroke()
+    ctx.fillStyle = '#efc777'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    if (id === 'cict') {
+      ctx.font = `700 150px ${TAMIL}`
+      ctx.fillText('அ', W / 2, H * 0.4)
+    } else {
+      for (const [dx, r] of [[-46, 18], [46, 18], [0, 26]]) {
+        ctx.beginPath()
+        ctx.arc(W / 2 + dx, H * 0.36, r, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.beginPath()
+        ctx.ellipse(W / 2 + dx, H * 0.36 + r * 2.5, r * 1.5, r * 1.3, 0, Math.PI, 0)
+        ctx.fill()
+      }
+    }
+  })
+
+// The rock ceiling, with the opening to the daylight and trailing leaves around it.
+const OCULUS = { x: 0, z: -10.9, rx: 1.75, rz: 1.25 }
+const ceilingTexture = () =>
+  canvasTexture('about-ceiling', 2048, 2048, (ctx, W, H) => {
+    const depth = FLOOR.z0 - FLOOR.z1
+    const kx = W / FACE.w
+    const ky = H / depth
+    const cx = W / 2
+    const cy = (FLOOR.z0 - OCULUS.z) * ky
+    ctx.fillStyle = ctx.createPattern(rockTexture().image, 'repeat')
+    ctx.fillRect(0, 0, W, H)
+    const dark = ctx.createRadialGradient(cx, cy, kx * 1.4, cx, cy, kx * 7)
+    dark.addColorStop(0, 'rgba(70,36,12,0.2)')
+    dark.addColorStop(1, 'rgba(8,4,2,0.92)')
+    ctx.fillStyle = dark
+    ctx.fillRect(0, 0, W, H)
+    const rx = OCULUS.rx * kx
+    const ry = OCULUS.rz * ky
+    ctx.save()
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2)
+    ctx.clip()
+    const sky = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx)
+    sky.addColorStop(0, '#fff8df')
+    sky.addColorStop(0.55, '#d8efd0')
+    sky.addColorStop(1, '#5f9150')
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, W, H)
+    ctx.restore()
+    const rnd = seeded(41)
+    for (let i = 0; i < 900; i++) {
+      const a = rnd() * Math.PI * 2
+      const f = 0.86 + rnd() * 0.32
+      const r = 4 + rnd() * 13
+      ctx.fillStyle = ['#2f5b25', '#477c31', '#6a9f3e', '#223f1b'][Math.floor(rnd() * 4)]
+      ctx.beginPath()
+      ctx.ellipse(cx + Math.cos(a) * rx * f, cy + Math.sin(a) * ry * f, r, r * 0.5, rnd() * 3, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.strokeStyle = '#d29a48'
+    ctx.lineWidth = 8
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, rx * 1.2, ry * 1.2, 0, 0, Math.PI * 2)
+    ctx.stroke()
+  })
+
+const shaftTexture = () =>
+  canvasTexture('about-shaft', 128, 512, (ctx, W, H) => {
+    const across = ctx.createLinearGradient(0, 0, W, 0)
+    across.addColorStop(0, 'rgba(255,226,160,0)')
+    across.addColorStop(0.5, 'rgba(255,226,160,1)')
+    across.addColorStop(1, 'rgba(255,226,160,0)')
+    ctx.fillStyle = across
+    ctx.fillRect(0, 0, W, H)
+    ctx.globalCompositeOperation = 'destination-in'
+    const down = ctx.createLinearGradient(0, 0, 0, H)
+    down.addColorStop(0, 'rgba(0,0,0,1)')
+    down.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = down
+    ctx.fillRect(0, 0, W, H)
+  })
+
+// Hanging vines: a sheet of strands, cut out, used at several sizes.
+const vineTexture = () =>
+  canvasTexture('about-vines', 512, 1024, (ctx, W, H) => {
+    const rnd = seeded(23)
+    const leaf = (x, y, r, a) => {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(a)
+      ctx.fillStyle = ['#2c5a22', '#3e7a2b', '#5c9b37', '#7cb044', '#22461b'][Math.floor(rnd() * 5)]
+      ctx.beginPath()
+      ctx.ellipse(r * 0.9, 0, r, r * 0.46, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
+    for (let s = 0; s < 7; s++) {
+      let x = 40 + (s / 6) * (W - 80)
+      const end = H * (0.58 + rnd() * 0.42)
+      ctx.strokeStyle = '#4f4322'
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.moveTo(x, 0)
+      for (let y = 0; y < end; y += 14) {
+        x += (rnd() - 0.5) * 9
+        ctx.lineTo(x, y)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        const size = 13 + rnd() * 15
+        leaf(x, y, size, rnd() * 1.1 + 0.2)
+        leaf(x, y, size, Math.PI - rnd() * 1.1 - 0.2)
+      }
+    }
+  })
+
+// Low ferns and broad leaves, for the foot of the rocks.
+const fernTexture = () =>
+  canvasTexture('about-ferns', 1024, 512, (ctx, W, H) => {
+    const rnd = seeded(61)
+    for (let f = 0; f < 34; f++) {
+      const ox = 60 + rnd() * (W - 120)
+      const a = -Math.PI / 2 + (rnd() - 0.5) * 2.2
+      const length = 170 + rnd() * 240
+      ctx.fillStyle = ['#254f1e', '#336d26', '#4b8c31', '#6aa93d'][Math.floor(rnd() * 4)]
+      for (let i = 0; i < 26; i++) {
+        const t = i / 26
+        const bend = a + t * t * (a < -Math.PI / 2 ? -0.7 : 0.7)
+        const x = ox + Math.cos(bend) * t * length
+        const y = H + Math.sin(bend) * t * length * (1 - t * 0.1)
+        const r = 34 * (1 - t) + 7
+        for (const s of [-1, 1]) {
+          ctx.beginPath()
+          ctx.ellipse(x + Math.cos(bend + s * 1.2) * r * 0.75, y + Math.sin(bend + s * 1.2) * r * 0.75, r, r * 0.22, bend + s * 1.2, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+    }
+  })
+
+// What each tunnel leads to: a lit gopuram, and the carved niche for the team's plate.
+const endTexture = (id) =>
+  canvasTexture(`about-end-${id}`, 1024, 1472, (ctx, W, H) => {
+    const g = ctx.createRadialGradient(W / 2, H * 0.62, 40, W / 2, H * 0.62, W)
+    g.addColorStop(0, '#ffc877')
+    g.addColorStop(0.4, '#a9682c')
+    g.addColorStop(1, '#2d180b')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, W, H)
+    if (id === 'cict') {
+      const cx = W / 2
+      const base = H * 0.96
+      for (let i = 0; i < 11; i++) {
+        const hw = 340 * (1 - (i / 11) * 0.72)
+        ctx.fillStyle = i % 2 ? '#5d3513' : '#6e431a'
+        ctx.fillRect(cx - hw, base - (i + 1) * 88, hw * 2, 84)
+        ctx.fillStyle = 'rgba(255,205,120,0.55)'
+        for (let x = -hw + 26; x < hw; x += 52) ctx.fillRect(cx + x - 6, base - (i + 1) * 88 + 20, 12, 46)
+      }
+      ctx.fillStyle = '#5d3513'
+      ctx.beginPath()
+      ctx.moveTo(cx - 120, base - 968)
+      ctx.quadraticCurveTo(cx, base - 1120, cx + 120, base - 968)
+      ctx.fill()
+      ctx.fillStyle = '#ffd98e'
+      ctx.beginPath()
+      ctx.moveTo(cx - 90, base)
+      ctx.lineTo(cx - 90, base - 180)
+      ctx.arc(cx, base - 180, 90, Math.PI, 0)
+      ctx.lineTo(cx + 90, base)
+      ctx.fill()
+    } else {
+      ctx.fillStyle = ctx.createPattern(rockTexture().image, 'repeat')
+      ctx.fillRect(0, 0, W, H)
+      const k = W / ARCH_W
+      const glow = ctx.createRadialGradient(W / 2, H - PLATE.y * k, k * 0.8, W / 2, H - PLATE.y * k, k * 2.6)
+      glow.addColorStop(0, 'rgba(255,178,84,0.6)')
+      glow.addColorStop(1, 'rgba(26,13,5,0.72)')
+      ctx.fillStyle = glow
+      ctx.fillRect(0, 0, W, H)
+      // the recess
+      const top = H - (PLATE.y + PLATE.h / 2) * k
+      const left = W / 2 - (PLATE.w / 2) * k
+      ctx.fillStyle = '#1c0f07'
+      ctx.fillRect(left - 0.04 * k, top - 0.04 * k, (PLATE.w + 0.08) * k, (PLATE.h + 0.08) * k)
+    }
+  })
+
+// Polished brown marble with fine pale veins, in large tiles squared up on the
+// medallion. The canvas covers the room's floor.
+const floorMarbleTexture = () =>
+  canvasTexture('floor-marble', 2048, 2048, (ctx, W, H) => {
+    const depth = FLOOR.z0 - FLOOR.z1
+    const kx = W / FLOOR.w
+    const ky = H / depth
+    const base = ctx.createLinearGradient(0, 0, 0, H)
+    base.addColorStop(0, '#3d3026')
+    base.addColorStop(1, '#2a2019')
+    ctx.fillStyle = base
+    ctx.fillRect(0, 0, W, H)
+    let seed = 311
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    // cloudy depth in the stone
+    for (let i = 0; i < 1400; i++) {
+      const x = rnd() * W
+      const y = rnd() * H
+      const r = 30 + rnd() * 130
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+      g.addColorStop(0, rnd() > 0.5 ? 'rgba(12,8,5,0.07)' : 'rgba(118,92,70,0.05)')
+      g.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(x - r, y - r, r * 2, r * 2)
+    }
+    // branching veins
+    ctx.lineCap = 'round'
+    const vein = (x, y, a, length, width) => {
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      for (let i = 0; i < length; i++) {
+        a += (rnd() - 0.5) * 0.9
+        x += Math.cos(a) * 15
+        y += Math.sin(a) * 15
+        ctx.lineTo(x, y)
+        if (width > 0.6 && rnd() < 0.05) {
+          ctx.strokeStyle = `rgba(226,212,198,${0.16 + width * 0.16})`
+          ctx.lineWidth = width
+          ctx.stroke()
+          vein(x, y, a + (rnd() - 0.5) * 2, length * 0.5, width * 0.6)
+          ctx.beginPath()
+          ctx.moveTo(x, y)
+        }
+      }
+      ctx.strokeStyle = `rgba(226,212,198,${0.16 + width * 0.16})`
+      ctx.lineWidth = width
+      ctx.stroke()
+    }
+    for (let i = 0; i < 46; i++) vein(rnd() * W, rnd() * H, rnd() * Math.PI * 2, 18 + rnd() * 34, 0.6 + rnd() * 0.9)
+    // the tile joints
+    const ox = ((FLOOR_MEDALLION.x + FLOOR.w / 2) * kx) % (FLOOR.tile * kx)
+    const oy = ((FLOOR.z0 - FLOOR_MEDALLION.z) * ky) % (FLOOR.tile * ky)
+    ctx.fillStyle = 'rgba(10,6,3,0.55)'
+    for (let x = ox; x < W; x += FLOOR.tile * kx) ctx.fillRect(x - 1, 0, 2.5, H)
+    for (let y = oy; y < H; y += FLOOR.tile * ky) ctx.fillRect(0, y - 1, W, 2.5)
+  })
+
+// The inlaid brass: a broad outer ring, a band of small lotus work, and the
+// layered lotus at the heart, lit from its centre. Transparent elsewhere.
+const floorMedallionTexture = () =>
+  canvasTexture('floor-medallion', 2048, 2048, (ctx, W) => {
+    const c = W / 2
+    const k = c / FLOOR_MEDALLION.r
+    const brass = (x0, y0, x1, y1) => {
+      const g = ctx.createLinearGradient(x0, y0, x1, y1)
+      g.addColorStop(0, '#ad701c')
+      g.addColorStop(0.3, '#f0b94f')
+      g.addColorStop(0.5, '#ffdc8a')
+      g.addColorStop(0.72, '#dd9c33')
+      g.addColorStop(1, '#a4681a')
+      return g
+    }
+    // draws a ring from r0 to r1, its polish catching the light around the circle
+    const ring = (r0, r1) => {
+      const steps = 240
+      for (let i = 0; i < steps; i++) {
+        const a = (i / steps) * Math.PI * 2
+        const shine = 0.72 + 0.28 * Math.abs(Math.sin(a * 3 + 0.5)) ** 3
+        ctx.beginPath()
+        ctx.arc(c, c, ((r0 + r1) / 2) * k, a, a + (Math.PI * 2) / steps + 0.006)
+        ctx.lineWidth = (r1 - r0) * k
+        ctx.strokeStyle = `rgb(${240 * shine + 15},${176 * shine + 8},${70 * shine})`
+        ctx.stroke()
+      }
+    }
+    const line = (r, width) => {
+      ctx.beginPath()
+      ctx.arc(c, c, r * k, 0, Math.PI * 2)
+      ctx.lineWidth = width * k
+      ctx.strokeStyle = '#efb857'
+      ctx.stroke()
+    }
+    ring(2.42, 2.58)
+    ctx.beginPath()
+    ctx.arc(c, c, 2.42 * k, 0, Math.PI * 2)
+    ctx.lineWidth = 3
+    ctx.strokeStyle = 'rgba(70,40,10,0.8)'
+    ctx.stroke()
+    // the band of lotus work
+    line(1.84, 0.028)
+    line(1.8, 0.008)
+    line(1.58, 0.008)
+    line(1.54, 0.028)
+    ctx.save()
+    ctx.translate(c, c)
+    ctx.strokeStyle = '#e8ad4a'
+    ctx.fillStyle = '#e8ad4a'
+    const count = 40
+    for (let i = 0; i < count; i++) {
+      ctx.save()
+      ctx.rotate((i / count) * Math.PI * 2)
+      ctx.translate(0, -1.69 * k)
+      const u = 0.075 * k
+      ctx.lineWidth = 0.009 * k
+      if (i % 2) {
+        // a pointed lozenge around a small flame
+        ctx.beginPath()
+        ctx.moveTo(0, -u)
+        ctx.lineTo(u * 1.25, 0)
+        ctx.lineTo(0, u)
+        ctx.lineTo(-u * 1.25, 0)
+        ctx.closePath()
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.moveTo(0, -u * 0.55)
+        ctx.quadraticCurveTo(u * 0.42, 0, 0, u * 0.55)
+        ctx.quadraticCurveTo(-u * 0.42, 0, 0, -u * 0.55)
+        ctx.fill()
+      } else {
+        // three small leaves
+        for (const a of [-0.8, 0, 0.8]) {
+          ctx.save()
+          ctx.rotate(a)
+          ctx.beginPath()
+          ctx.moveTo(0, u * 0.7)
+          ctx.quadraticCurveTo(u * 0.34, 0, 0, -u * 0.72)
+          ctx.quadraticCurveTo(-u * 0.34, 0, 0, u * 0.7)
+          ctx.fill()
+          ctx.restore()
+        }
+      }
+      ctx.restore()
+    }
+    ctx.restore()
+    // The lotus. A petal: pointed tip, full shoulders, standing on the centre.
+    const petalPath = (r0, r1, wide) => {
+      ctx.beginPath()
+      ctx.moveTo(0, -r0 * k)
+      ctx.bezierCurveTo(wide * k, -(r0 + (r1 - r0) * 0.25) * k, wide * 0.92 * k, -(r0 + (r1 - r0) * 0.68) * k, 0, -r1 * k)
+      ctx.bezierCurveTo(-wide * 0.92 * k, -(r0 + (r1 - r0) * 0.68) * k, -wide * k, -(r0 + (r1 - r0) * 0.25) * k, 0, -r0 * k)
+      ctx.closePath()
+    }
+    ctx.save()
+    ctx.translate(c, c)
+    ctx.lineJoin = 'miter'
+    const layer = (n, phase, r0, r1, wide, stroke, inner) => {
+      for (let i = 0; i < n; i++) {
+        ctx.save()
+        ctx.rotate(((i + phase) / n) * Math.PI * 2)
+        const g = brass(-wide * k, 0, wide * k, 0)
+        // knock the stone dark inside, so overlapping petals stay distinct
+        petalPath(r0, r1, wide)
+        ctx.fillStyle = '#2d221a'
+        ctx.fill()
+        ctx.strokeStyle = g
+        ctx.lineWidth = stroke * k
+        ctx.stroke()
+        if (inner) {
+          petalPath(r0 + (r1 - r0) * inner[0], r0 + (r1 - r0) * inner[1], wide * inner[2])
+          ctx.fillStyle = g
+          ctx.fill()
+        }
+        ctx.restore()
+      }
+    }
+    layer(8, 0.5, 0.42, 1.08, 0.2, 0.03, null)
+    layer(8, 0, 0.3, 1.36, 0.27, 0.036, [0.42, 0.78, 0.34])
+    layer(8, 0.5, 0.22, 0.82, 0.17, 0.026, [0.32, 0.86, 0.45])
+    layer(8, 0, 0.14, 0.56, 0.12, 0.022, [0.3, 0.84, 0.5])
+    // the bud at the heart, glowing
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.5 * k)
+    glow.addColorStop(0, 'rgba(255,226,140,0.95)')
+    glow.addColorStop(0.35, 'rgba(255,186,70,0.5)')
+    glow.addColorStop(1, 'rgba(255,170,50,0)')
+    ctx.fillStyle = glow
+    ctx.fillRect(-0.5 * k, -0.5 * k, k, k)
+    ctx.beginPath()
+    ctx.moveTo(0, -0.22 * k)
+    ctx.bezierCurveTo(0.17 * k, -0.08 * k, 0.15 * k, 0.1 * k, 0, 0.13 * k)
+    ctx.bezierCurveTo(-0.15 * k, 0.1 * k, -0.17 * k, -0.08 * k, 0, -0.22 * k)
+    const bud = ctx.createRadialGradient(0, 0, 0.01 * k, 0, 0, 0.2 * k)
+    bud.addColorStop(0, '#fffbe0')
+    bud.addColorStop(0.6, '#ffd677')
+    bud.addColorStop(1, '#d98f2a')
+    ctx.fillStyle = bud
+    ctx.fill()
+    ctx.strokeStyle = '#a4681a'
+    ctx.lineWidth = 0.012 * k
+    ctx.stroke()
+    ctx.restore()
+  })
+
+/* ---------- the cave ---------- */
+
+// A plane whose vertices carry painted light, brightest around `pools`.
+function setLight(geometry, at, tint = [1, 0.82, 0.62]) {
+  const pos = geometry.attributes.position
+  const colors = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i++) {
+    const v = at(pos.getX(i), pos.getY(i), pos.getZ(i))
+    colors.set([v * tint[0], v * tint[1], v * tint[2]], i * 3)
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  return geometry
+}
+
+function rockMap(u, v) {
+  const map = rockTexture().clone()
+  map.repeat.set(u, v)
+  map.needsUpdate = true
+  return map
+}
+
+function RockFace() {
+  const map = useMemo(() => faceTexture(), [])
+  const logo = useImageTexture('/cict-logo.png')
+  const geometry = useMemo(() => {
+    const shape = new THREE.Shape()
+    shape.moveTo(-FACE.w / 2, 0)
+    shape.lineTo(FACE.w / 2, 0)
+    shape.lineTo(FACE.w / 2, FACE.h)
+    shape.lineTo(-FACE.w / 2, FACE.h)
+    shape.closePath()
+    for (const side of [-1, 1]) {
+      const hole = archPath(THREE.Path, ARCH_W, ARCH_H)
+      const shifted = new THREE.Path(hole.getPoints(24).map((p) => new THREE.Vector2(p.x + side * ARCH_X, p.y)))
+      shape.holes.push(shifted)
+    }
+    const g = new THREE.ShapeGeometry(shape, 24)
+    const pos = g.attributes.position
+    const uv = g.attributes.uv
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + FACE.w / 2) / FACE.w, pos.getY(i) / FACE.h)
+    return g
+  }, [])
+  return (
+    <group position-z={ARCH_Z}>
+      <mesh geometry={geometry} castShadow={false}>
+        <meshBasicMaterial map={map} toneMapped={false} />
+      </mesh>
+      {logo && (
+        <mesh key={logo.uuid} position={[0, 5.36, 0.02]} castShadow={false}>
+          <circleGeometry args={[0.42, 64]} />
+          <meshBasicMaterial map={logo} transparent toneMapped={false} />
+        </mesh>
+      )}
+      <Glow position={[0, 3.3, 0.03]} size={[5, 4.4]} color={[1, 0.62, 0.24]} opacity={0.14} />
+    </group>
+  )
+}
+
+function ArchWay({ side, id }) {
+  const ring = useMemo(() => ringTexture(), [])
+  const sign = useMemo(() => signTexture(id), [id])
+  const banner = useMemo(() => bannerTexture(id), [id])
+  const { body, front, led } = useMemo(() => {
+    const outer = archPath(THREE.Shape, ARCH_W, ARCH_H, ROCK_LIP)
+    outer.holes.push(archPath(THREE.Path, ARCH_W, ARCH_H))
+    const face = new THREE.ShapeGeometry(outer, 32)
+    const span = ARCH_W + ROCK_LIP * 2
+    const height = ARCH_H + ROCK_LIP
+    const pos = face.attributes.position
+    const uv = face.attributes.uv
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + span / 2) / span, pos.getY(i) / height)
+    const curve = new THREE.CurvePath()
+    curve.add(new THREE.LineCurve3(new THREE.Vector3(-ARCH_W / 2, 0, 0), new THREE.Vector3(-ARCH_W / 2, SPRING, 0)))
+    curve.add(new THREE.CatmullRomCurve3(Array.from({ length: 33 }, (_, i) => {
+      const a = Math.PI - (i / 32) * Math.PI
+      return new THREE.Vector3(Math.cos(a) * (ARCH_W / 2), SPRING + Math.sin(a) * (ARCH_W / 2), 0)
+    })))
+    curve.add(new THREE.LineCurve3(new THREE.Vector3(ARCH_W / 2, SPRING, 0), new THREE.Vector3(ARCH_W / 2, 0, 0)))
+    return {
+      body: new THREE.ExtrudeGeometry(outer, { depth: 0.16, bevelEnabled: false, curveSegments: 32 }),
+      front: face,
+      led: new THREE.TubeGeometry(curve, 96, 0.022, 6, false),
+    }
+  }, [])
+  return (
+    <group position={[side * ARCH_X, 0, ARCH_Z]}>
+      <mesh geometry={body} castShadow={false}>
+        <meshBasicMaterial color="#4b2e15" toneMapped={false} />
+      </mesh>
+      <mesh geometry={front} position-z={0.162} castShadow={false}>
+        <meshBasicMaterial map={ring} toneMapped={false} />
+      </mesh>
+      <mesh geometry={led} position-z={0.17} castShadow={false}>
+        <meshBasicMaterial color={COVE} toneMapped={false} />
+      </mesh>
+      <Glow position={[0, ARCH_H * 0.46, 0.2]} size={[ARCH_W * 2.1, ARCH_H * 1.45]} color={[1, 0.6, 0.2]} opacity={0.3} />
+      {/* the sign, turned a touch towards the middle of the cave */}
+      <group position={[0, 5.2, 0.34]} rotation-y={-side * 0.1}>
+        <Glow position={[0, 0, -0.02]} size={[4.2, 2.2]} color={[1, 0.62, 0.18]} opacity={0.55} />
+        <mesh castShadow={false}>
+          <planeGeometry args={[3.05, 1.25]} />
+          <meshBasicMaterial map={sign} transparent alphaTest={0.05} toneMapped={false} />
+        </mesh>
+      </group>
+      <mesh position={[side * 1.62, 2.75, 1.5]} rotation-y={-side * 0.62} castShadow={false}>
+        <planeGeometry args={[0.72, 2.16]} />
+        <meshBasicMaterial map={banner} transparent alphaTest={0.3} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+// The lamp-lit tunnel behind an arch.
+function Tunnel({ side, id }) {
+  const end = useMemo(() => endTexture(id), [id])
+  const walls = useMemo(() => rockMap(4, 3), [])
+  const floorMap = useMemo(() => rockMap(1.5, 5), [])
+  const light = (z) => {
+    const depth = -z
+    let v = 0.3 + 0.2 * Math.max(0, 1 - depth / 3)
+    for (let i = 1; i <= 4; i++) v += 0.55 * Math.exp(-((depth - i * 2.4) ** 2) / 1.3)
+    return Math.min(v, 1)
+  }
+  const { tube, floor } = useMemo(() => {
+    const profile = []
+    const hw = ARCH_W / 2
+    profile.push([-hw, 0], [-hw, SPRING * 0.5], [-hw, SPRING])
+    for (let i = 1; i < 20; i++) {
+      const a = Math.PI - (i / 20) * Math.PI
+      profile.push([Math.cos(a) * hw, SPRING + Math.sin(a) * hw])
+    }
+    profile.push([hw, SPRING], [hw, SPRING * 0.5], [hw, 0])
+    const segments = 48
+    const positions = []
+    const uvs = []
+    const index = []
+    // the rock is spread by distance around the arch, so it isn't stretched up the walls
+    const around = [0]
+    for (let i = 1; i < profile.length; i++) around.push(around[i - 1] + Math.hypot(profile[i][0] - profile[i - 1][0], profile[i][1] - profile[i - 1][1]))
+    profile.forEach(([x, y], u) => {
+      for (let v = 0; v <= segments; v++) {
+        positions.push(x, y, (-v / segments) * TUNNEL_LENGTH)
+        uvs.push(v / segments, around[u] / around.at(-1))
+      }
+    })
+    for (let u = 0; u < profile.length - 1; u++) {
+      for (let v = 0; v < segments; v++) {
+        const a = u * (segments + 1) + v
+        const b = a + segments + 1
+        index.push(a, b, a + 1, b, b + 1, a + 1)
+      }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+    g.setIndex(index)
+    setLight(g, (_, y, z) => light(z) * (0.74 + 0.26 * Math.max(0, 1 - y / ARCH_H)))
+    const f = new THREE.PlaneGeometry(ARCH_W, TUNNEL_LENGTH, 1, segments).rotateX(-Math.PI / 2).translate(0, 0.006, -TUNNEL_LENGTH / 2)
+    setLight(f, (_, __, z) => light(z) * 0.55, [1, 0.74, 0.52])
+    return { tube: g, floor: f }
+  }, [])
+  return (
+    <group position={[side * ARCH_X, 0, ARCH_Z]}>
+      <mesh geometry={tube} castShadow={false}>
+        <meshBasicMaterial map={walls} vertexColors side={THREE.DoubleSide} toneMapped={false} />
+      </mesh>
+      <mesh geometry={floor} castShadow={false}>
+        <meshBasicMaterial map={floorMap} vertexColors toneMapped={false} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * (ARCH_W / 2 - 0.1), 0.03, -TUNNEL_LENGTH / 2]} castShadow={false}>
+          <boxGeometry args={[0.03, 0.03, TUNNEL_LENGTH]} />
+          <meshBasicMaterial color={COVE} toneMapped={false} />
+        </mesh>
+      ))}
+      <group position-z={-TUNNEL_LENGTH + 0.01}>
+        <mesh position-y={ARCH_H / 2} castShadow={false}>
+          <planeGeometry args={[ARCH_W, ARCH_H]} />
+          <meshBasicMaterial map={end} toneMapped={false} />
+        </mesh>
+        {id === 'team' && <NicheFrame />}
+      </group>
+    </group>
+  )
+}
+
+// The gold leaf moulding around the niche, standing proud of the wall.
+function NicheFrame() {
+  const bars = [
+    [0, PLATE.h / 2 + 0.05, PLATE.w + 0.14, 0.04],
+    [0, -PLATE.h / 2 - 0.05, PLATE.w + 0.14, 0.04],
+    [-PLATE.w / 2 - 0.05, 0, 0.04, PLATE.h + 0.14],
+    [PLATE.w / 2 + 0.05, 0, 0.04, PLATE.h + 0.14],
+  ]
+  return (
+    <group position={[0, PLATE.y, 0.03]}>
+      {bars.map(([x, y, w, h]) => (
+        <mesh key={`${x}${y}`} position={[x, y, 0]} castShadow={false}>
+          <boxGeometry args={[w, h, 0.05]} />
+          <meshBasicMaterial color="#d9ab45" toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+// The team's plate, on the end wall of its tunnel. It is a page laid out in 3D:
+// it is drawn over the canvas, so it only appears once the visitor is inside the
+// tunnel with nothing between them and the wall. It goes in the page rather than
+// the (hidden from screen readers) scene layer.
+const PLATE_PX_PER_METRE = 240
+const NARROW_ASPECT = 1
+const WALL_VIEW_HEIGHT = 3.49 // metres of wall in view from where the camera stops
+function TeamOnWall({ side }) {
+  const anchor = useRef()
+  const [near, setNear] = useState(false)
+  const aspect = useThree((s) => s.size.width / s.size.height)
+  const portal = useMemo(() => ({ current: document.querySelector('.stage') }), [])
+  const here = useMemo(() => new THREE.Vector3(), [])
+  useFrame(({ camera }) => {
+    const inside = camera.position.distanceTo(anchor.current.getWorldPosition(here)) < 7
+    if (inside !== near) setNear(inside)
+  })
+  // on an upright screen the plate narrows to what can be seen, and shortens to clear the header
+  const narrow = aspect < NARROW_ASPECT
+  const width = Math.min(PLATE.w, WALL_VIEW_HEIGHT * aspect * 0.92)
+  const height = narrow ? PLATE.h * 0.9 : PLATE.h
+  const y = PLATE.y - (PLATE.h - height) / 2
+  return (
+    <group ref={anchor} position={[side * ARCH_X, y, ARCH_Z - TUNNEL_LENGTH + 0.05]}>
+      {near && (
+        <Html transform portal={portal} distanceFactor={400 / PLATE_PX_PER_METRE} zIndexRange={[4, 4]}>
+          <TeamPlate style={{ width: width * PLATE_PX_PER_METRE, height: height * PLATE_PX_PER_METRE, pointerEvents: 'auto' }} />
+        </Html>
+      )}
+    </group>
+  )
+}
+
+// Lumpy rock, its light painted on towards the middle of the cave.
+const LIGHT_AT = new THREE.Vector3(0, 2.2, -11)
+function Boulder({ position, scale, seed }) {
+  const map = useMemo(() => rockMap(2, 2), [])
+  const geometry = useMemo(() => {
+    const g = new THREE.IcosahedronGeometry(1, 4)
+    const pos = g.attributes.position
+    const p = new THREE.Vector3()
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i)
+      const bump = 1 + 0.14 * Math.sin(p.x * 3.1 + seed) * Math.cos(p.y * 4.3 - seed) + 0.09 * Math.sin(p.z * 7 + seed * 2) + 0.05 * Math.cos(p.y * 11 + p.x * 9)
+      p.multiplyScalar(bump)
+      pos.setXYZ(i, p.x, p.y, p.z)
+    }
+    g.computeVertexNormals()
+    const world = new THREE.Vector3()
+    const dir = new THREE.Vector3()
+    const n = new THREE.Vector3()
+    return setLight(g, (x, y, z) => {
+      world.set(x * scale[0] + position[0], y * scale[1] + position[1], z * scale[2] + position[2])
+      dir.subVectors(LIGHT_AT, world).normalize()
+      n.set(x, y, z).normalize()
+      const facing = Math.max(0, n.dot(dir))
+      return 0.12 + 0.72 * facing * Math.min(1, 7 / world.distanceTo(LIGHT_AT))
+    })
+  }, [position, scale, seed])
+  return (
+    <mesh geometry={geometry} position={position} scale={scale} castShadow={false}>
+      <meshBasicMaterial map={map} vertexColors toneMapped={false} />
+    </mesh>
+  )
+}
+
+const BOULDERS = [-1, 1].flatMap((s) => [
+  { position: [s * 6.75, 1.5, -13.2], scale: [1.05, 2.1, 1.5] },
+  { position: [s * 6.8, 4.5, -12.6], scale: [1.25, 2.1, 1.8] },
+  { position: [s * 6.55, 1.2, -10], scale: [1.15, 1.7, 2.3] },
+  { position: [s * 6.5, 4, -8.8], scale: [1.4, 2.6, 2.4] },
+  { position: [s * 6.2, 1.6, -6], scale: [1.4, 2.4, 2.2] },
+  { position: [s * 5.6, 6.1, -9], scale: [2.5, 0.85, 3] },
+  { position: [s * 5.2, 6.15, -5.2], scale: [2.8, 1, 2.4] },
+  { position: [s * 4.95, 0.1, -9.1], scale: [1.05, 0.62, 0.9] },
+])
+
+// Strands of vine: [x, top, z, width, length, turn]
+const VINES = [
+  [-1.95, 5.95, -14.2, 0.42, 0.72, 0],
+  [1.95, 5.95, -14.2, 0.42, 0.78, 0],
+  [-5.75, 5.95, -13.6, 0.9, 1.7, 0.3],
+  [5.75, 5.95, -13.6, 0.9, 1.85, -0.3],
+  [-5.45, 5.95, -11, 1.1, 2.5, 0.6],
+  [5.45, 5.95, -11, 1.1, 2.7, -0.6],
+  [-5.05, 5.95, -7.6, 1.2, 2.1, 0.8],
+  [5.05, 5.95, -7.6, 1.2, 2, -0.8],
+]
+const FERNS = [
+  [-5.2, -10.9, 2.5, 1.25, 0.35],
+  [5.2, -10.9, 2.5, 1.25, -0.35],
+  [-5.1, -12.8, 1.9, 0.95, 0.2],
+  [5.1, -12.8, 1.9, 0.95, -0.2],
+  [-1.55, -12.3, 1.3, 0.62, 0],
+  [1.55, -12.3, 1.3, 0.62, 0],
+]
+
+function Greenery() {
+  const vines = useMemo(() => vineTexture(), [])
+  const ferns = useMemo(() => fernTexture(), [])
+  return (
+    <group>
+      {VINES.map(([x, top, z, w, h, turn]) => (
+        <mesh key={`${x}${z}`} position={[x, top - h / 2, z]} rotation-y={turn} castShadow={false}>
+          <planeGeometry args={[w, h]} />
+          <meshBasicMaterial map={vines} transparent alphaTest={0.4} side={THREE.DoubleSide} toneMapped={false} />
+        </mesh>
+      ))}
+      {FERNS.map(([x, z, w, h, turn]) => (
+        <mesh key={`${x}${z}`} position={[x, h / 2, z]} rotation-y={turn} castShadow={false}>
+          <planeGeometry args={[w, h]} />
+          <meshBasicMaterial map={ferns} transparent alphaTest={0.4} side={THREE.DoubleSide} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+function CaveShell() {
+  const ceiling = useMemo(() => ceilingTexture(), [])
+  const shaft = useMemo(() => shaftTexture(), [])
+  const wallMap = useMemo(() => rockMap(3, 1.4), [])
+  const depth = FLOOR.z0 - FLOOR.z1
+  const midZ = (FLOOR.z0 + FLOOR.z1) / 2
+  const side = useMemo(() => {
+    const g = new THREE.PlaneGeometry(depth, FACE.h, 16, 1)
+    return setLight(g, (x) => 0.1 + 0.32 * ((x + depth / 2) / depth), [1, 0.78, 0.56])
+  }, [depth])
+  return (
+    <group>
+      <mesh position={[0, CEILING_Y, midZ]} rotation-x={Math.PI / 2} castShadow={false}>
+        <planeGeometry args={[FACE.w, depth]} />
+        <meshBasicMaterial map={ceiling} toneMapped={false} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={s} geometry={side} position={[s * 5.97, FACE.h / 2, midZ]} rotation-y={-s * (Math.PI / 2)} castShadow={false}>
+          <meshBasicMaterial map={wallMap} vertexColors toneMapped={false} />
+        </mesh>
+      ))}
+      {/* daylight falling from the opening on to the book */}
+      {[-0.32, 0, 0.32].map((turn) => (
+        <mesh key={turn} position={[turn * 2.2, 3.05, (OCULUS.z + ALTAR_Z) / 2 - 0.1]} rotation={[0, 0, turn * 0.7]} raycast={() => null}>
+          <planeGeometry args={[1.6, 5.9]} />
+          <meshBasicMaterial map={shaft} transparent opacity={0.13} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+// The curved lines of light on the floor, running in to each arch.
+function GuidePaths() {
+  const geometry = useMemo(() => {
+    const lines = [
+      [[-2.95, -7.1], [-3, -9.4], [-2.72, -12.2], [-ARCH_X + ARCH_W / 2 - 0.1, ARCH_Z]],
+      [[-4.3, -7.1], [-4.55, -10.2], [-5.05, -12.8], [-ARCH_X - ARCH_W / 2 + 0.1, ARCH_Z]],
+    ]
+    const tubes = lines.flatMap((points) =>
+      [1, -1].map((s) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(s * x, 0.028, z)), false, 'centripetal'), 64, 0.02, 5, false)),
+    )
+    const merged = tubes.map((t) => t.toNonIndexed())
+    const count = merged.reduce((a, t) => a + t.attributes.position.count, 0)
+    const positions = new Float32Array(count * 3)
+    let at = 0
+    for (const t of merged) {
+      positions.set(t.attributes.position.array, at)
+      at += t.attributes.position.array.length
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    return g
+  }, [])
+  return (
+    <mesh geometry={geometry} castShadow={false}>
+      <meshBasicMaterial color={COVE} toneMapped={false} />
+    </mesh>
+  )
+}
+
+function CaveFloor() {
+  const marble = useMemo(() => floorMarbleTexture(), [])
+  const map = useMemo(() => floorMedallionTexture(), [])
+  const flat = [-Math.PI / 2, 0, 0]
+  const depth = FLOOR.z0 - FLOOR.z1
+  return (
+    <group>
+      <mesh position={[0, 0.004, (FLOOR.z0 + FLOOR.z1) / 2]} rotation={flat} castShadow={false}>
+        <planeGeometry args={[FLOOR.w, depth]} />
+        <meshBasicMaterial map={marble} toneMapped={false} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <Glow key={s} position={[s * ARCH_X, 0.008, ARCH_Z + 2.2]} rotation={flat} size={[4.6, 5.4]} color={[1, 0.56, 0.16]} opacity={0.5} />
+      ))}
+      <Glow position={[0, 0.009, ALTAR_Z + 1.6]} rotation={flat} size={[4.4, 3.4]} color={[1, 0.66, 0.26]} opacity={0.45} />
+      <mesh position={[FLOOR_MEDALLION.x, 0.012, FLOOR_MEDALLION.z]} rotation={flat} castShadow={false}>
+        <circleGeometry args={[FLOOR_MEDALLION.r, 128]} />
+        <meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} />
+      </mesh>
+      <GuidePaths />
+    </group>
+  )
+}
+
+// Ruled pages with a line of verse, for the open manuscript.
+const pageTexture = () =>
+  canvasTexture('about-page', 512, 640, (ctx, W, H) => {
+    ctx.fillStyle = '#fff1ca'
+    ctx.fillRect(0, 0, W, H)
+    ctx.fillStyle = 'rgba(112,66,22,0.72)'
+    ctx.font = `600 34px ${TAMIL}`
+    ctx.textBaseline = 'top'
+    const rnd = seeded(5)
+    for (let y = 44; y < H - 44; y += 54) ctx.fillRect(46, y + 18, (W - 92) * (0.72 + rnd() * 0.28), 7)
+  })
+
+function Altar() {
+  const stone = useMemo(() => rockMap(1.4, 0.5), [])
+  const pages = useMemo(() => pageTexture(), [])
+  const leaves = useMemo(
+    () =>
+      [-1, 1].map((s) => {
+        const g = new THREE.PlaneGeometry(0.72, 0.82, 14, 1).rotateX(-Math.PI / 2)
+        const pos = g.attributes.position
+        for (let i = 0; i < pos.count; i++) {
+          const t = (pos.getX(i) + 0.36) / 0.72
+          const u = s > 0 ? t : 1 - t
+          pos.setY(i, 0.1 * Math.sin(Math.PI * Math.min(1, u * 1.3)) + 0.02)
+          pos.setX(i, pos.getX(i) + s * 0.37)
+        }
+        g.computeVertexNormals()
+        return g
+      }),
+    [],
+  )
+  const tiers = [
+    [2.5, 0.3, 1.6, 0.15, '#f4e3cc'],
+    [2.02, 0.3, 1.3, 0.45, '#fbecd8'],
+    [1.62, 0.32, 1, 0.76, '#ffffff'],
+  ]
+  return (
+    <group position={[0, 0, ALTAR_Z]}>
+      {tiers.map(([w, h, d, y, color]) => (
+        <group key={w}>
+          <mesh position-y={y} castShadow={false}>
+            <boxGeometry args={[w, h, d]} />
+            <meshBasicMaterial map={stone} color={color} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, y + h / 2 - 0.04, d / 2 + 0.002]} castShadow={false}>
+            <boxGeometry args={[w * 0.94, 0.018, 0.008]} />
+            <meshBasicMaterial color={COVE} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+      <group position-y={0.93} rotation-x={0.08}>
+        <mesh position-y={0.012} castShadow={false}>
+          <boxGeometry args={[1.56, 0.03, 0.92]} />
+          <meshBasicMaterial color="#5b2412" toneMapped={false} />
+        </mesh>
+        {leaves.map((g, i) => (
+          <mesh key={i} geometry={g} castShadow={false}>
+            <meshBasicMaterial map={pages} side={THREE.DoubleSide} toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  )
+}
+
+const PARTICLES = 46
+// Motes of light rising from the open pages.
+function Aura() {
+  const points = useRef()
+  const seeds = useMemo(() => {
+    const rnd = seeded(77)
+    return Array.from({ length: PARTICLES }, () => ({ x: (rnd() - 0.5) * 1.5, z: (rnd() - 0.5) * 0.7, phase: rnd(), speed: 0.1 + rnd() * 0.13, sway: rnd() * 6 }))
+  }, [])
+  const positions = useMemo(() => new Float32Array(PARTICLES * 3), [])
+  const still = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, [])
+  const place = (time) => {
+    seeds.forEach((p, i) => {
+      const t = (p.phase + time * p.speed) % 1
+      positions[i * 3] = p.x * (1 - t * 0.5) + Math.sin(time * 0.7 + p.sway) * 0.05
+      positions[i * 3 + 1] = t * 1.7
+      positions[i * 3 + 2] = p.z
+    })
+  }
+  useLayoutEffect(() => {
+    place(0)
+    points.current.geometry.attributes.position.needsUpdate = true
+  })
+  useFrame(({ clock }) => {
+    if (still) return
+    place(clock.elapsedTime)
+    points.current.geometry.attributes.position.needsUpdate = true
+  })
+  return (
+    <group position={[0, 1.05, ALTAR_Z]}>
+      <Glow position={[0, 0.42, -0.1]} size={[3.2, 2.5]} color={[1, 0.74, 0.34]} opacity={0.5} />
+      <points ref={points} frustumCulled={false} raycast={() => null}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        </bufferGeometry>
+        <pointsMaterial map={glowTexture()} color={[1, 0.82, 0.46]} size={0.085} sizeAttenuation transparent opacity={0.9} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </points>
+    </group>
+  )
+}
+
+// Standing lamps either side of each arch, and down both tunnels.
+const LAMPS = [-1, 1].flatMap((s) => [
+  { position: [s * (ARCH_X - ARCH_W / 2 - 0.5), 0, ARCH_Z + 0.75], scale: 1.75, yaw: s > 0 ? Math.PI : 0 },
+  { position: [s * (ARCH_X + ARCH_W / 2 + 0.05), 0, ARCH_Z + 1.1], scale: 1.75, yaw: s > 0 ? 0 : Math.PI },
+  ...[1, 2, 3, 4].flatMap((i) => [-1, 1].map((t) => ({ position: [s * ARCH_X + t * (ARCH_W / 2 - 0.34), 0, ARCH_Z - i * 2.4], scale: 1.15, yaw: t > 0 ? Math.PI : 0 }))),
+])
+
+// The arch and its sign as one big target, glowing on hover.
+function PathwayTarget({ id, side, interactive, onFocus }) {
+  const [hovered, setHovered] = useState(false)
+  const active = hovered && interactive
+  useCursor(active)
+  const halo = useRef()
+  useFrame((_, delta) => {
+    halo.current.opacity = THREE.MathUtils.damp(halo.current.opacity, active ? 0.6 : 0, 8, Math.min(delta, 0.1))
+  })
+  return (
+    <group
+      position={[side * ARCH_X, 0, ARCH_Z + 0.42]}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        setHovered(true)
+        if (interactive) playChime({ soft: true })
+      }}
+      onPointerOut={() => setHovered(false)}
+      onClick={(e) => {
+        e.stopPropagation()
+        if (!interactive || e.delta > 6) return
+        playChime()
+        onFocus(id)
+      }}
+    >
+      <mesh position-y={2.95}>
+        <planeGeometry args={[ARCH_W + ROCK_LIP * 2, 5.9]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 2.6, 0.01]} raycast={() => null}>
+        <planeGeometry args={[ARCH_W * 2.4, 7]} />
+        <meshBasicMaterial ref={halo} map={glowTexture()} color={[1, 0.72, 0.32]} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+export default function AboutRoom({ focusId, onFocus, interactive }) {
+  const pathways = Object.entries(ABOUT_PATHWAYS)
+  return (
+    <group>
+      {/* the tunnels run on through where the room's back wall would be */}
+      <RoomShell wallColor="#241710" ceilingColor="#1c1008" backWall={false} />
+      <Frozen>
+        <CaveShell />
+        <CaveFloor />
+        <RockFace />
+        {pathways.map(([id, { side }]) => (
+          <group key={id}>
+            <ArchWay side={side} id={id} />
+            <Tunnel side={side} id={id} />
+          </group>
+        ))}
+        {BOULDERS.map((b, i) => (
+          <Boulder key={i} {...b} seed={i * 1.7} />
+        ))}
+        <Greenery />
+        <Altar />
+      </Frozen>
+      <Aura />
+      <KuthuVilakku lamps={LAMPS} />
+      {focusId === 'team' && <TeamOnWall side={ABOUT_PATHWAYS.team.side} />}
+      {pathways.map(([id, { side }]) => (
+        <PathwayTarget key={id} id={id} side={side} interactive={interactive && !focusId} onFocus={onFocus} />
+      ))}
+    </group>
+  )
+}

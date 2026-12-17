@@ -1,0 +1,753 @@
+/* The Achievements room's popup: a sandal reader in gold, over blurred dark teak. */
+
+.am-layer {
+  --am-gold: #c59b27;
+  --am-gold-text: #8a6210;
+  --am-teak: #1e120b;
+  --am-sandal: #faf5ee;
+  --am-reading: 'Noto Serif Tamil', 'Nirmala UI', Georgia, 'Times New Roman', serif;
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px 16px;
+  background: rgba(30, 18, 11, 0.74);
+  backdrop-filter: blur(5px);
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.am-layer.is-open {
+  opacity: 1;
+}
+
+.am-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1040px, 100%);
+  max-height: 100%;
+  overflow: hidden;
+  border: 2px solid var(--am-gold);
+  border-radius: 8px;
+  background: var(--am-sandal);
+  color: var(--am-teak);
+  color-scheme: light;
+  box-shadow: 0 30px 70px -18px rgba(0, 0, 0, 0.85);
+  transform: translateY(14px) scale(0.98);
+  transition: transform 0.24s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.is-open .am-card {
+  transform: none;
+}
+
+.am-close {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--am-gold);
+  border-radius: 50%;
+  background: rgba(30, 18, 11, 0.9);
+  color: #e5b849;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.am-close:hover {
+  background: #4a2614;
+  box-shadow: 0 0 16px rgba(229, 184, 73, 0.45);
+}
+
+/* ---------- banner ---------- */
+
+.am-banner {
+  flex: none;
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 14px 64px 14px 20px;
+  border-bottom: 3px double var(--am-gold);
+  background: linear-gradient(135deg, #4a2614, var(--am-teak) 70%);
+  color: #f7eedd;
+}
+
+.am-banner img {
+  border-radius: 50%;
+}
+
+.am-banner-title {
+  color: #e5b849;
+  font-family: Cinzel, Georgia, serif;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+}
+
+.am-banner-ta {
+  color: #e5b849;
+  font-family: var(--am-reading);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.am-tagline {
+  font-family: var(--am-reading);
+  font-size: 12.5px;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.am-tagline[lang='ta'] {
+  font-style: normal;
+}
+
+/* ---------- reader ---------- */
+
+.am-body {
+  flex: 1;
+  min-height: 0;
+  padding: 22px 28px 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--am-gold) var(--am-sandal);
+  scrollbar-width: thin;
+  font-family: var(--am-reading);
+}
+
+/* the popup's content: a centred column, headings and badges centred, the text justified */
+.am-content {
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.am-content .am-columns,
+.am-content .am-single {
+  text-align: justify;
+  hyphens: auto;
+}
+
+.am-content .am-columns h3 {
+  text-align: center;
+}
+
+/* Tamil's long words leave wide gaps when justified: its paragraphs run flush left */
+.am-content .am-columns [lang='ta'] p,
+.am-content .am-columns p[lang='ta'],
+.am-content .am-single[lang='ta'] {
+  text-align: start;
+  hyphens: manual;
+}
+
+.am-content .listen-pair {
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.am-content .am-achievement {
+  display: inline-block;
+  min-width: min(520px, 100%);
+  margin-top: 14px;
+  padding: 10px 22px;
+  border: 1px solid rgba(197, 155, 39, 0.55);
+  border-left-width: 1px;
+  border-radius: 10px;
+}
+
+.am-content .am-highlights {
+  justify-content: center;
+}
+
+.am-content .am-link {
+  justify-content: center;
+}
+
+/* the overview's list of achievements */
+.am-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.am-index button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--am-gold);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffaf0, #f3e4c6);
+  color: var(--am-teak);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.am-index button:hover,
+.am-index button:focus-visible {
+  box-shadow: 0 0 0 2px var(--am-gold), 0 6px 18px rgba(120, 80, 20, 0.25);
+  transform: translateY(-1px);
+}
+
+.am-index strong {
+  color: var(--am-gold-text);
+  font-size: 15.5px;
+}
+
+.am-index span {
+  font-size: 14px;
+}
+
+.am-body:focus-visible {
+  outline: 2px solid var(--am-gold-text);
+  outline-offset: -3px;
+}
+
+.am-body h2 {
+  margin: 0;
+  color: var(--am-gold-text);
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.am-title-ta {
+  margin-top: 2px;
+  color: var(--am-gold-text);
+  font-size: clamp(17px, 2vw, 21px);
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.am-achievement {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--am-gold);
+  background: rgba(197, 155, 39, 0.12);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.am-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px;
+  margin-top: 16px;
+}
+
+.am-columns h3 {
+  margin: 0 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(197, 155, 39, 0.55);
+  color: var(--am-gold-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.am-columns p {
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.75;
+}
+
+/* in one site language: the description in a single column */
+.am-single {
+  margin-top: 16px;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.75;
+}
+
+.am-pending {
+  margin-top: 18px;
+  font-size: 16px;
+  font-style: italic;
+}
+
+.am-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: #6c3f06;
+  font-weight: 600;
+}
+
+.am-intro {
+  margin-top: 18px;
+  padding: 10px 14px;
+  border: 1px solid rgba(197, 155, 39, 0.5);
+  border-radius: 6px;
+}
+
+.am-intro summary {
+  color: var(--am-gold-text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.am-intro .am-columns {
+  margin-top: 8px;
+}
+
+.am-intro p {
+  font-size: 14.5px;
+}
+
+.am-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.am-highlights li {
+  display: grid;
+  flex: 1 1 200px;
+  justify-items: center;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f0d27a, #d9ae3d);
+  box-shadow: inset 0 0 0 1px #a97f18;
+  color: var(--am-teak);
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+/* a UI heading's Tamil, under it in the bilingual layout */
+.am-heading-ta {
+  display: block;
+  font-size: 0.92em;
+}
+
+/* ---------- key facts ---------- */
+
+.am-details {
+  margin-top: 20px;
+  text-align: start;
+}
+
+.am-details h3,
+.am-group h3 {
+  margin: 0 0 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(197, 155, 39, 0.55);
+  color: var(--am-gold-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.am-details ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.am-details li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 14px 8px 30px;
+  position: relative;
+  border-radius: 8px;
+  background: rgba(197, 155, 39, 0.09);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.am-details li::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 13px;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--am-gold);
+}
+
+.am-details li span[lang='ta'] {
+  color: #4a2a12;
+}
+
+/* ---------- the exhibition panel ---------- */
+
+.am-panel {
+  margin: 22px auto 0;
+  max-width: 760px;
+}
+
+.am-panel img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--am-gold);
+  border-radius: 8px;
+  box-shadow: 0 10px 26px -14px rgba(60, 35, 10, 0.6);
+  transition: box-shadow 0.2s;
+}
+
+.am-panel a:hover img,
+.am-panel a:focus-visible img {
+  box-shadow: 0 0 0 2px var(--am-gold), 0 10px 26px -14px rgba(60, 35, 10, 0.6);
+}
+
+.am-panel figcaption {
+  margin-top: 8px;
+  color: #6c4a1c;
+  font-size: 13px;
+}
+
+.am-panel figcaption a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #6c3f06;
+  font-weight: 600;
+}
+
+/* ---------- overviews ---------- */
+
+.am-group {
+  margin-top: 26px;
+}
+
+.am-group h3 small {
+  display: block;
+  margin-top: 2px;
+  color: #6c4a1c;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.am-group .am-index {
+  margin-top: 12px;
+}
+
+.am-back,
+.am-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--am-gold);
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #6c3f06;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.am-back {
+  margin-top: 20px;
+  padding: 8px 18px;
+  font-size: 14px;
+}
+
+.am-crumb {
+  margin-bottom: 10px;
+  padding: 4px 12px;
+  font-size: 12.5px;
+}
+
+.am-back:hover,
+.am-crumb:hover,
+.am-back:focus-visible,
+.am-crumb:focus-visible {
+  box-shadow: 0 0 0 2px var(--am-gold);
+}
+
+/* ---------- figures ---------- */
+
+.am-stats {
+  position: relative;
+  isolation: isolate;
+  margin-top: 16px;
+  padding: 18px 20px 20px;
+  overflow: hidden;
+  border: 1px solid rgba(229, 184, 73, 0.3);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(12px);
+  color: #e2e8f0;
+  box-shadow: 0 14px 34px -16px rgba(15, 23, 42, 0.8);
+}
+
+.am-stats-valluvar {
+  position: absolute;
+  z-index: -1;
+  right: -8px;
+  bottom: -8px;
+  height: 104%;
+  fill: rgba(229, 184, 73, 0.05);
+  stroke: rgba(255, 199, 92, 0.32);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgba(255, 183, 3, 0.45));
+  pointer-events: none;
+}
+
+.am-stats-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 1px solid rgba(229, 184, 73, 0.5);
+  border-radius: 999px;
+  background: rgba(229, 184, 73, 0.12);
+  color: #f3cf74;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.am-stats-title {
+  display: grid;
+  margin: 8px 0 14px;
+  color: #f8e2a6;
+  font-size: clamp(17px, 2vw, 21px);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.am-stats-title-en {
+  color: #cbd5e1;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.am-stats-title .am-heading-ta {
+  display: block;
+  color: #f8e2a6;
+}
+
+.am-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.am-stats-grid li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 10px 16px;
+  border: 1px solid rgba(229, 184, 73, 0.16);
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.6);
+  text-align: center;
+}
+
+.am-stat-icon {
+  margin-bottom: 4px;
+  color: #e5b849;
+  filter: drop-shadow(0 0 6px rgba(229, 184, 73, 0.4));
+}
+
+.am-stat-count {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #ffb703;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 2rem;
+  font-weight: 800;
+  font-variant-numeric: lining-nums;
+  line-height: 1.1;
+  text-shadow: 0 0 18px rgba(255, 183, 3, 0.3);
+}
+
+.am-stat-ta {
+  margin-top: 4px;
+  color: #e2e8f0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.am-stat-en {
+  color: #94a3b8;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+@media (max-width: 760px) {
+  .am-stats {
+    padding: 14px 12px 14px;
+  }
+
+  .am-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* tucked into the corner, beside the heading rather than behind the cards */
+  .am-stats-valluvar {
+    top: 4px;
+    right: 0;
+    bottom: auto;
+    height: 92px;
+    opacity: 0.7;
+  }
+
+  .am-stat-count {
+    font-size: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .am-layer,
+  .am-card {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .am-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .am-body {
+    padding: 18px 16px 22px;
+  }
+
+  .am-banner {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px 56px 10px 12px;
+  }
+
+  .am-banner img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .am-banner-title {
+    font-size: 16px;
+  }
+
+  .am-banner-ta {
+    font-size: 13px;
+  }
+
+  .am-tagline {
+    display: none;
+  }
+}
+
+/* ---------- the list of niches ---------- */
+
+.am-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.am-hidden button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.am-hidden span {
+  margin-left: 8px;
+}
+
+.am-hidden ul,
+.am-page ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.am-hidden:focus-within {
+  z-index: 6;
+  top: 76px;
+  left: 18px;
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 36px);
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  padding: 10px 16px;
+  border: 1px solid #c59b27;
+  border-radius: 8px;
+  background: #1e120b;
+  color: #f7eedd;
+}
+
+.am-hidden:focus-within li:not(:focus-within) {
+  display: none;
+}
+
+.am-page {
+  position: absolute;
+  z-index: 2;
+  inset: 72px 16px 16px;
+  overflow-y: auto;
+  padding: 20px;
+  border: 2px solid #c59b27;
+  border-radius: 6px;
+  background: #faf5ee;
+  color: #1e120b;
+  color-scheme: light;
+}
+
+.am-page ul {
+  display: grid;
+  gap: 10px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.am-page button {
+  display: grid;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #c59b27;
+  border-radius: 6px;
+  background: #fffdf8;
+  color: inherit;
+  font-family: 'Noto Serif Tamil', 'Nirmala UI', Georgia, 'Times New Roman', serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* the institute's profile, first in the body under the CICT Achievements banner */
+.am-intro.is-top {
+  margin: 0 0 18px;
+}

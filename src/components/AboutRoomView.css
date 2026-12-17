@@ -1,0 +1,235 @@
+/* The About Us room's popup, and the page version of its walls. */
+
+.ar-layer {
+  --ar-gold: #c99b4d;
+  --ar-champagne: #e7c27a;
+  --ar-mahogany: #321b12;
+  --ar-deep: #24130f;
+  --ar-cream: #f5e9d3;
+  --ar-reading: 'Noto Serif Tamil', 'Nirmala UI', Georgia, 'Times New Roman', serif;
+}
+
+.ar-popup {
+  position: relative;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  width: min(600px, 100%);
+  padding: 30px 56px 30px 30px;
+  border: 1px solid var(--ar-gold);
+  border-radius: 6px;
+  background: linear-gradient(135deg, #4a2614, var(--ar-mahogany) 68%);
+  box-shadow:
+    0 0 0 4px var(--ar-deep),
+    0 0 0 5px rgba(201, 155, 77, 0.55),
+    0 30px 70px -18px rgba(0, 0, 0, 0.85);
+  animation: ar-open 0.3s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.ar-popup img {
+  display: block;
+  width: 200px;
+  height: 200px;
+  border: 2px solid #3b82f6;
+  border-radius: 50%;
+  background: var(--ar-cream);
+  object-fit: cover;
+  image-rendering: -webkit-optimize-contrast;
+}
+
+.ar-popup h2 {
+  margin: 4px 0 6px;
+  color: var(--ar-cream);
+  font-family: var(--ar-reading);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ar-group {
+  color: var(--ar-champagne);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ar-role {
+  color: var(--ar-cream);
+  font-family: var(--ar-reading);
+  font-size: 16px;
+}
+
+.ar-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--ar-gold);
+  border-radius: 50%;
+  background: rgba(36, 19, 15, 0.9);
+  color: var(--ar-champagne);
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.ar-close:hover {
+  background: #4a2614;
+  box-shadow: 0 0 16px rgba(231, 194, 122, 0.45);
+}
+
+@keyframes ar-open {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-popup {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .ar-popup {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding: 30px 22px 26px;
+    text-align: center;
+  }
+}
+
+/* over the 3D room: out of sight until a link or button has focus */
+.ar-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ar-hidden:focus-within {
+  z-index: 6;
+  top: 76px;
+  left: 18px;
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 36px);
+  max-height: 60%;
+  overflow: auto;
+  clip-path: none;
+  white-space: normal;
+  padding: 10px 16px;
+  border: 1px solid #c99b4d;
+  border-radius: 8px;
+  background: #24130f;
+  color: #f5e9d3;
+}
+
+.ar-hidden:focus-within img {
+  display: none;
+}
+
+.ar-hidden:focus-within .ar-article > :not(.ar-links, .ar-team),
+.ar-hidden:focus-within .ar-links > li:not(:focus-within),
+.ar-hidden:focus-within .ar-team > li:not(:focus-within) {
+  display: none;
+}
+
+.ar-hidden button {
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+}
+
+.ar-hidden .ar-team strong {
+  margin-right: 8px;
+}
+
+.ar-links,
+.ar-team {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* without WebGL: the walls as a page */
+.ar-page {
+  position: absolute;
+  z-index: 2;
+  inset: 72px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 2px solid #c99b4d;
+  border-radius: 6px;
+  background: #f5e9d3;
+  color: #24130f;
+  color-scheme: light;
+}
+
+.ar-page .ar-article {
+  display: grid;
+  gap: 10px;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 24px 20px 34px;
+  font-family: 'Noto Serif Tamil', 'Nirmala UI', Georgia, 'Times New Roman', serif;
+  line-height: 1.65;
+}
+
+.ar-page h2 {
+  margin: 14px 0 0;
+  color: #6c3f16;
+  font-size: 24px;
+}
+
+.ar-page h3 {
+  margin: 8px 0 0;
+  font-size: 20px;
+}
+
+.ar-page .ar-links {
+  display: grid;
+  gap: 4px;
+}
+
+.ar-page .ar-team {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.ar-page .ar-team button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
+  padding: 14px 10px;
+  border: 1px solid #c99b4d;
+  border-radius: 6px;
+  background: #fff5e5;
+  color: #24130f;
+  cursor: pointer;
+}
+
+.ar-page .ar-team img {
+  width: 104px;
+  height: 104px;
+  border: 2px solid #3b82f6;
+  border-radius: 50%;
+  object-fit: cover;
+  image-rendering: -webkit-optimize-contrast;
+}
+
+.ar-page .ar-team span {
+  color: #6c3f16;
+  font-size: 14px;
+}

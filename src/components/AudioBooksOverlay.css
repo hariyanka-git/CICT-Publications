@@ -1,0 +1,177 @@
+.ab-modal {
+  height: min(820px, 100%);
+}
+
+.ab-head h2 {
+  font-family: var(--tamil);
+  font-size: 20px;
+  line-height: 1.45;
+  color: var(--gold-hi);
+}
+
+.ab-title-en {
+  margin-top: 4px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ab-title-en span,
+.ab-subtitle {
+  color: var(--text-dim);
+}
+
+.ab-subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.ab-subtitle span {
+  font-family: var(--tamil);
+}
+
+/* filter pills, in the same gold as the language toggle */
+.ab-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-self: flex-start;
+  margin: 4px 24px 0;
+  padding: 4px;
+  border: 1px solid #c59b27;
+  border-radius: 9999px;
+  background: rgba(30, 18, 11, 0.85);
+}
+
+.ab-tabs button {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: #e9d6a8;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ab-tabs button span {
+  font-family: var(--tamil);
+  opacity: 0.85;
+}
+
+.ab-tabs button.active {
+  background: linear-gradient(135deg, #e5b849, #c59b27);
+  color: #1e120b;
+  font-weight: 700;
+}
+
+.ab-tabs button:focus-visible {
+  outline: 2px solid #e5b849;
+  outline-offset: 2px;
+}
+
+.ab-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  /* one row, the height of the modal body, so the list scrolls inside it */
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  padding: 16px 24px 24px;
+}
+
+.ab-player {
+  position: relative;
+  z-index: 10;
+  width: 360px;
+  max-height: 100%;
+  min-width: 0;
+  overflow-y: auto;
+  /* room for the lotus crests that overhang the frame */
+  padding-top: 10px;
+}
+
+.ab-list {
+  position: relative;
+  z-index: 1;
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  margin: 0;
+  padding: 0 8px 0 0;
+  list-style: none;
+}
+
+.ab-track {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ab-track:hover {
+  border-color: rgba(229, 184, 73, 0.4);
+}
+
+.ab-track.active {
+  border-color: #e5b849;
+  background: rgba(197, 155, 39, 0.14);
+}
+
+.ab-track-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(229, 184, 73, 0.16);
+  color: #e5b849;
+}
+
+.ab-track-text {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.ab-track-text [lang='ta'] {
+  font-family: var(--tamil);
+  font-size: 13px;
+  color: var(--gold);
+}
+
+@media (max-width: 760px) {
+  .ab-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .ab-player {
+    width: auto;
+  }
+
+  .ab-list {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .ab-tabs {
+    margin: 4px 16px 0;
+    border-radius: 18px;
+  }
+}

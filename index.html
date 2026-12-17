@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/cict-logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="CICT Publications — quality publications that inspire, educate and empower generations." />
+    <!-- the loading screen's art, fetched before the app's code so it is there the moment the page draws -->
+    <link rel="preload" as="image" href="/ui/loading/backdrop.jpg" fetchpriority="high" />
+    <link rel="preload" as="image" href="/ui/loading/lamp-left.png" />
+    <link rel="preload" as="image" href="/ui/loading/lamp-right.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@1,600;1,700&family=Noto+Sans+Tamil:wght@600;700&family=Noto+Serif+Tamil:wght@500;600;700;800&family=Outfit:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <title>CICT Publications</title>
+    <style>
+      /* until the app draws its loading screen: the same stage, as `cover` fits it */
+      .boot-stage {
+        position: fixed;
+        inset: 0;
+        background: #2a150a url('/ui/loading/backdrop.jpg') center / cover no-repeat;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"><div class="boot-stage"></div></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

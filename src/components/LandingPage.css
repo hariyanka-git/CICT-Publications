@@ -1,0 +1,520 @@
+/* The welcome and loading page (LandingPage.jsx): the painted stage, the
+   swaying lamps, and the live type and progress bar over them. Every length is
+   in pixels of the 1672 × 941 design reference, times --u. */
+
+.landing.heritage {
+  /* one reference pixel: the stage's scale under `cover`, but never so large
+     that the 900 px central column outgrows a narrow screen */
+  --u: min(max(calc(100vw / 1672), calc(100vh / 941)), calc(100vw / 900));
+  --ink: #1e0604;
+  --ink-en: #24100a;
+  --maroon: #5a0a10;
+  --rule: #9c4c10;
+  --gold: #d4a24c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  /* past the stage's edge on a narrow screen: the teak of its frame */
+  background: radial-gradient(ellipse at 50% 50%, #5a3218, #2a150a 70%);
+  color: var(--ink);
+}
+
+/* the fade into the atrium */
+.landing.heritage.is-leaving {
+  animation: heritage-out 0.5s ease forwards;
+}
+
+@keyframes heritage-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* the language menu, in the screen's top corner */
+.ls-language {
+  position: fixed;
+  z-index: 20;
+  top: 16px;
+  inset-inline-end: 16px;
+}
+
+.ls-stage {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * 1672);
+  height: calc(var(--u) * 941);
+}
+
+/* --- layer 1: the stage ------------------------------------------------------- */
+
+.ls-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* --- layer 2: the hanging lamps --------------------------------------------- */
+
+.ls-lamp {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  animation: ls-sway 6.4s ease-in-out infinite alternate;
+}
+
+.ls-lamp.is-right {
+  animation-duration: 7.1s;
+  animation-delay: -2.3s;
+}
+
+.ls-lamp img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+@keyframes ls-sway {
+  from {
+    transform: rotate(-0.9deg);
+  }
+  to {
+    transform: rotate(0.9deg);
+  }
+}
+
+/* a warm halo around each wick, breathing like a living flame */
+.ls-flame {
+  position: absolute;
+  width: calc(var(--u) * 54);
+  height: calc(var(--u) * 64);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 236, 170, 0.75), rgba(255, 190, 90, 0.38) 45%, rgba(255, 160, 60, 0) 100%);
+  mix-blend-mode: screen;
+  transform: translate(-50%, -58%);
+  animation: ls-flicker 2.6s ease-in-out infinite;
+}
+
+@keyframes ls-flicker {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: translate(-50%, -58%) scale(1);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -60%) scale(1.08);
+  }
+  55% {
+    opacity: 0.62;
+    transform: translate(-50%, -57%) scale(0.95);
+  }
+  80% {
+    opacity: 0.92;
+    transform: translate(-50%, -59%) scale(1.04);
+  }
+}
+
+/* --- layer 3: the titles ------------------------------------------------------ */
+
+.ls-copy {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+
+.landing.heritage.is-typeset .ls-copy {
+  opacity: 1;
+}
+
+.ls-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ls-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * var(--y));
+  margin: 0;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.ls-org-ta {
+  font-family: 'Noto Sans Tamil', 'Nirmala UI', Latha, sans-serif;
+  font-size: calc(var(--u) * 30.5);
+  font-weight: 700;
+  color: #260a05;
+}
+
+.ls-org-en {
+  padding-left: 0.14em; /* balances the trailing letter-spacing */
+  font-family: 'Cinzel', 'Times New Roman', serif;
+  font-size: calc(var(--u) * 24);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-en);
+}
+
+.ls-cict,
+.ls-bookrule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ls-cict {
+  gap: calc(var(--u) * 26);
+}
+
+.ls-cict-word {
+  font-family: 'Cinzel', 'Times New Roman', serif;
+  font-size: calc(var(--u) * 43);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--maroon);
+}
+
+/* a hairline rule, fading out away from the centre, with a bead at its inner end */
+.ls-rule {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * 160);
+  height: max(1px, calc(var(--u) * 1.6));
+  background: linear-gradient(90deg, rgba(156, 76, 16, 0), var(--rule) 30%);
+}
+
+.ls-rule:last-child {
+  background: linear-gradient(270deg, rgba(156, 76, 16, 0), var(--rule) 30%);
+}
+
+.ls-rule::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: calc(var(--u) * -3);
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 6);
+  background: var(--rule);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.ls-rule:last-child::after {
+  right: auto;
+  left: calc(var(--u) * -3);
+}
+
+.ls-diamond {
+  flex: none;
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  background: var(--maroon);
+  transform: rotate(45deg);
+}
+
+/* the title: deep maroon, embossed: a bright edge above and a warm shadow below */
+.ls-title {
+  font-weight: inherit;
+  line-height: 1.3;
+}
+
+.ls-title [lang='ta'] {
+  font-family: 'Noto Serif Tamil', 'Nirmala UI', Latha, serif;
+  font-size: calc(var(--u) * 55.5);
+  font-weight: 800;
+  background: linear-gradient(180deg, #7a1616 0%, #5e0e10 45%, #3d0506 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 calc(var(--u) * -1) 0 rgba(255, 246, 225, 0.85)) drop-shadow(0 calc(var(--u) * 1.5) 0 rgba(70, 20, 6, 0.55)) drop-shadow(0 calc(var(--u) * 3) calc(var(--u) * 3) rgba(110, 50, 10, 0.35));
+}
+
+.ls-subtitle {
+  padding-left: 0.5em;
+  font-family: 'Cinzel', 'Times New Roman', serif;
+  font-size: calc(var(--u) * 26.5);
+  font-weight: 600;
+  letter-spacing: 0.52em;
+  text-transform: uppercase;
+  color: #3a0c0a;
+}
+
+.ls-bookrule {
+  gap: calc(var(--u) * 22);
+}
+
+.ls-bookrule .ls-rule {
+  width: calc(var(--u) * 213);
+}
+
+.ls-bookrule svg {
+  flex: none;
+  width: calc(var(--u) * 100);
+  height: auto;
+  overflow: visible;
+}
+
+.ls-bookrule .leaf {
+  fill: #fdf1da;
+  stroke: #6e2a0c;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.ls-bookrule .cover {
+  fill: #9a4a14;
+  stroke: #6a2208;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.ls-bookrule .spine,
+.ls-bookrule .lines {
+  fill: none;
+  stroke: #8a3a10;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+/* --- layer 4: the loading label and the bar, then the Enter button ---------- */
+
+.ls-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 596);
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  height: calc(var(--u) * 112);
+}
+
+.ls-slot-progress,
+.ls-progress {
+  position: absolute;
+  inset: 0;
+}
+
+.ls-loading {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 23);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 38);
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+.ls-loading-text {
+  min-width: calc(var(--u) * 222);
+  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-size: calc(var(--u) * 35);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  color: #3d0808;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ls-fleur {
+  flex: none;
+  width: calc(var(--u) * 38);
+  height: auto;
+  overflow: visible;
+  fill: #ebc770;
+  stroke: #a8650a;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 calc(var(--u) * 0.6) 0 rgba(120, 60, 4, 0.3));
+}
+
+.ls-fleur.is-flipped {
+  transform: scaleX(-1);
+}
+
+/* the pill: a bevelled gold rim (a dark outer edge, a bright inner lip), a
+   recessed cream track inside it */
+.ls-bar {
+  position: absolute;
+  left: calc(var(--u) * 488);
+  top: calc(var(--u) * 60);
+  width: calc(var(--u) * 696);
+  height: calc(var(--u) * 42);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #c06a0c 0%, #e09a34 7%, #fbe9a8 16%, #fffbe8 20%, #f0c766 34%, #d39236 50%, #e7ae48 66%, #f6cc4d 76%, #fefba2 85%, #d68a26 93%, #9a4a12 100%);
+  box-shadow:
+    0 0 0 max(1px, calc(var(--u) * 1)) rgba(150, 80, 20, 0.55),
+    0 0 calc(var(--u) * 12) rgba(255, 196, 92, 0.6),
+    0 calc(var(--u) * 3) calc(var(--u) * 6) rgba(90, 40, 10, 0.3);
+}
+
+.ls-track {
+  position: absolute;
+  left: calc(var(--u) * 9);
+  right: calc(var(--u) * 8);
+  top: calc(var(--u) * 8.5);
+  bottom: calc(var(--u) * 9.5);
+  overflow: hidden;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #f2d6a6 0%, #fde8ba 30%, #feeabd 60%, #f8d9a6 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 1.5) calc(var(--u) * 2.5) rgba(110, 55, 15, 0.5),
+    0 0 0 max(1px, calc(var(--u) * 0.8)) rgba(120, 60, 15, 0.55);
+}
+
+/* the crimson fill: a lit band near its top, deepening below; a gold glow
+   rises inside it near the leading tip */
+.ls-fill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background:
+    radial-gradient(ellipse calc(var(--u) * 34) calc(var(--u) * 16) at calc(100% - var(--u) * 38) 30%, rgba(236, 132, 28, 0.95), rgba(200, 90, 20, 0.55) 45%, rgba(160, 50, 20, 0) 100%),
+    linear-gradient(180deg, #4a0806 0%, #741020 10%, #951a2d 22%, #8d192c 36%, #70111d 52%, #570910 66%, #55080f 84%, #3e0306 100%);
+  box-shadow: inset calc(var(--u) * -3) 0 calc(var(--u) * 3) rgba(40, 0, 2, 0.55);
+  transition: width 180ms ease-out;
+}
+
+/* the flare: a bright golden star on the fill's top edge, just short of its tip */
+.ls-flare {
+  position: absolute;
+  left: calc(var(--u) * 9 + var(--u) * 679 * var(--p) - var(--u) * 39);
+  top: calc(var(--u) * 10);
+  width: calc(var(--u) * 64);
+  height: calc(var(--u) * 64);
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #fff 0, #fffbe0 4%, rgba(255, 226, 140, 0.9) 10%, rgba(255, 180, 60, 0.45) 22%, rgba(255, 150, 40, 0) 46%),
+    linear-gradient(90deg, rgba(255, 220, 140, 0) 6%, rgba(255, 238, 190, 0.85) 50%, rgba(255, 220, 140, 0) 94%) center / 100% calc(var(--u) * 1.6) no-repeat,
+    linear-gradient(0deg, rgba(255, 220, 140, 0) 22%, rgba(255, 238, 190, 0.8) 50%, rgba(255, 220, 140, 0) 78%) center / calc(var(--u) * 1.4) 100% no-repeat;
+  mix-blend-mode: screen;
+  transform: translate(-50%, -50%);
+  transition: left 180ms ease-out;
+  animation: ls-twinkle 2.2s ease-in-out infinite;
+}
+
+@keyframes ls-twinkle {
+  50% {
+    filter: brightness(1.25);
+    scale: 1.12;
+  }
+}
+
+/* the way in: a crimson pill in the same gold rim as the bar */
+.ls-cta {
+  position: relative;
+  z-index: 5;
+  perspective: 600px;
+}
+
+.ls-enter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  padding: calc(var(--u) * 16) calc(var(--u) * 48);
+  border: calc(var(--u) * 3) solid #f0c766;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #8e1b20 0%, #6e1218 48%, #4e0a0f 100%);
+  box-shadow:
+    0 0 0 max(1px, calc(var(--u) * 1.5)) #9a4a12,
+    inset 0 calc(var(--u) * 1.5) 0 rgba(255, 200, 160, 0.25),
+    0 0 calc(var(--u) * 16) rgba(255, 196, 92, 0.6),
+    0 calc(var(--u) * 4) calc(var(--u) * 10) rgba(90, 40, 10, 0.35);
+  color: #fdecc8;
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: calc(var(--u) * 30);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.ls-enter:hover:not(:disabled) {
+  box-shadow:
+    0 0 0 max(1px, calc(var(--u) * 1.5)) #9a4a12,
+    inset 0 calc(var(--u) * 1.5) 0 rgba(255, 200, 160, 0.25),
+    0 0 calc(var(--u) * 28) rgba(255, 196, 92, 0.9);
+}
+
+.ls-enter:focus-visible {
+  outline: 2px solid var(--maroon);
+  outline-offset: 6px;
+}
+
+.ls-enter .enter-arrow {
+  font-family: system-ui, sans-serif;
+  font-size: 1em;
+}
+
+.ls-enter-label [lang='ta'] {
+  font-family: 'Noto Sans Tamil', 'Nirmala UI', sans-serif;
+  font-size: 0.75em;
+}
+
+.ls-enter .narration-wave span {
+  background: linear-gradient(180deg, #fff1c8, #e7ae48);
+}
+
+.ls-enter.is-narrating {
+  animation: narration-pulse 1.8s ease-in-out infinite;
+}
+
+/* the skip link: on the parchment, under the button */
+.ls-narration {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 722);
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  font-size: calc(var(--u) * 20);
+}
+
+.ls-narration .narration-skip {
+  color: var(--maroon);
+  text-decoration-color: rgba(90, 10, 16, 0.4);
+}
+
+.ls-narration .narration-skip:hover,
+.ls-narration .narration-skip:focus-visible {
+  color: #2e0306;
+}
+
+.landing.heritage.is-still .ls-lamp,
+.landing.heritage.is-still .ls-flame,
+.landing.heritage.is-still .ls-flare,
+.landing.heritage.is-still .ls-enter.is-narrating {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-lamp,
+  .ls-flame,
+  .ls-flare {
+    animation: none;
+  }
+}

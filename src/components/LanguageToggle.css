@@ -1,0 +1,39 @@
+.lang-toggle {
+  display: flex;
+  padding: 3px;
+  border: 1px solid #c59b27;
+  border-radius: 9999px;
+  background: rgba(30, 18, 11, 0.85);
+}
+
+.lang-toggle button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: #f4e4bf;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.lang-toggle button[lang='ta'] {
+  font-family: 'Noto Serif Tamil', serif;
+}
+
+.lang-toggle button:hover:not(.active) {
+  color: #ffe7a3;
+}
+
+.lang-toggle button.active {
+  background: linear-gradient(135deg, #e5b849, #c59b27);
+  color: #1e120b;
+  font-weight: 700;
+}
+
+.lang-toggle button:focus-visible {
+  outline: 2px solid #ffe7a3;
+  outline-offset: 1px;
+}

@@ -1,0 +1,25 @@
+{
+ "collections": {
+  "instruments": {
+   "items": {
+    "yaazh": {
+     "id": "yaazh",
+     "image": "/ui/decor 2.png",
+     "alt": "A carved peacock-headed Yāzh on a marble plinth.",
+     "titleEn": "Yāzh (யாழ்) — Ancient Tamil String Harp",
+     "titleTa": "யாழ் — தொன்மைத் தமிழ் நரம்புக் கருவி",
+     "subtitleEn": "Ancient Tamil Stringed Instrument",
+     "subtitleTa": "தொன்மைத் தமிழ் நரம்புக் கருவி",
+     "descriptionEn": "The Yāzh is an ancient Tamil stringed musical instrument, widely celebrated in Sangam literature, including Tolkappiyam, Pattinappalai, and Sirupanatrupadai.\n\nIt is one of the earliest known harp-like instruments of ancient Tamilakam. \n\nTraditionally played by Panars, the wandering Tamil bards, the Yāzh accompanied poetry recitations, royal performances, and musical compositions based on traditional Tamil melodic modes known as Panns.",
+     "descriptionTa": "யாழ் என்பது தமிழர்களின் தொன்மையான நரம்பிசைக் கருவியாகும். தொல்காப்பியம், பட்டினப்பாலை, சிறுபாணாற்றுப்படை உள்ளிட்ட சங்ககால இலக்கியங்களில் யாழ் பற்றிய குறிப்புகள் காணப்படுகின்றன.\n\nபண்டைய தமிழர்களின் இசை மரபில் யாழ் சிறப்பான இடத்தைப் பெற்றிருந்தது.\n\nபாணர்கள் எனப்படும் இசைக்கலைஞர்கள் யாழை மீட்டி, அரசவைகளிலும் பல்வேறு நிகழ்வுகளிலும் பாடல்களையும் தமிழ்ப் பண்களையும் இசைத்து மக்களை மகிழ்வித்தனர்.",
+     "audioEn": "/audio/instruments/yaazh-en.mp3",
+     "audioTa": "/audio/instruments/yaazh-ta.mp3"
+    }
+   }
+  }
+ },
+ "_meta": {
+  "updated": "2026-11-19T08:19:30.359Z",
+  "by": "CICTAdmin"
+ }
+}

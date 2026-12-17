@@ -1,0 +1,70 @@
+/* The full-screen film (FullscreenPlayer.jsx). The container (.vfs) and the
+   <video> in it are styled inline by utils/videoPlayer.js, so they are right
+   before this file loads; this styles the controls over them. */
+
+.vfs {
+  color: var(--text);
+}
+
+.vfs.is-idle {
+  cursor: none;
+}
+
+.vfs video {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  background: #000;
+}
+
+.vfs-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vfs-ui {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.35s ease;
+}
+
+.vfs-ui.is-hidden {
+  opacity: 0;
+}
+
+.vfs-ui > * {
+  pointer-events: auto;
+}
+
+.vfs-ui.is-hidden > * {
+  pointer-events: none;
+}
+
+/* the film's title, along the top over a soft shade */
+.vfs-title {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 18px 28px 40px;
+  background: linear-gradient(180deg, rgba(20, 12, 7, 0.85), rgba(20, 12, 7, 0));
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: var(--gold-hi);
+}
+
+.vfs-title [lang='ta'] {
+  font-family: var(--tamil);
+  font-size: 14px;
+  letter-spacing: 0;
+  color: var(--gold);
+}
+
+/* the bar: the theatre's, a little lower and wider here */
+.vfs .tb {
+  bottom: 24px;
+  width: 960px;
+}

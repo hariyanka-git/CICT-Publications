@@ -1,0 +1,125 @@
+{
+ "generatedAt": "2026-10-29T10:06:37.911Z",
+ "tracks": [
+  {
+   "id": 1,
+   "file": "Audio files/Tolkappiyam ezhuthu-  தொல்காப்பியம் எழுத்து.mp3",
+   "title": "Tolkāppiyam – Eḻuttatikāram",
+   "tamil": "தொல்காப்பியம் எழுத்து",
+   "collection": "Tolkāppiyam",
+   "sizeMB": 59
+  },
+  {
+   "id": 2,
+   "file": "Audio files/Tolkappiyam sol-  தொல்காப்பியம் சொல்.mp3",
+   "title": "Tolkāppiyam – Collatikāram",
+   "tamil": "தொல்காப்பியம் சொல்",
+   "collection": "Tolkāppiyam",
+   "sizeMB": 53
+  },
+  {
+   "id": 3,
+   "file": "Audio files/Tolkappiyam porul-  தொல்காப்பியம் பொருள்.mp3",
+   "title": "Tolkāppiyam – Poruḷatikāram",
+   "tamil": "தொல்காப்பியம் பொருள்",
+   "collection": "Tolkāppiyam",
+   "sizeMB": 115
+  },
+  {
+   "id": 4,
+   "file": "Audio files/Nattrinai- நற்றிணை.mp3",
+   "title": "Naṟṟiṇai",
+   "tamil": "நற்றிணை",
+   "collection": "Eṭṭuttokai · Eight Anthologies",
+   "sizeMB": 78
+  },
+  {
+   "id": 5,
+   "file": "Audio files/Kurunthokai-  குறுந்தொகை.mp3",
+   "title": "Kuṟuntokai",
+   "tamil": "குறுந்தொகை",
+   "collection": "Eṭṭuttokai · Eight Anthologies",
+   "sizeMB": 96
+  },
+  {
+   "id": 6,
+   "file": "Audio files/Ainkurunuru-  ஐங்குறுநூறு.mp3",
+   "title": "Aiṅkuṟunūṟu",
+   "tamil": "ஐங்குறுநூறு",
+   "collection": "Eṭṭuttokai · Eight Anthologies",
+   "sizeMB": 97
+  },
+  {
+   "id": 7,
+   "file": "Audio files/Patirruppattu-  பதிற்றுப்பத்து.mp3",
+   "title": "Patiṟṟuppattu",
+   "tamil": "பதிற்றுப்பத்து",
+   "collection": "Eṭṭuttokai · Eight Anthologies",
+   "sizeMB": 82
+  },
+  {
+   "id": 8,
+   "file": "Audio files/Paripatal-  பரிபாடல்.mp3",
+   "title": "Paripāṭal",
+   "tamil": "பரிபாடல்",
+   "collection": "Eṭṭuttokai · Eight Anthologies",
+   "sizeMB": 73
+  },
+  {
+   "id": 9,
+   "file": "Audio files/Kalithokai- கலித்தொகை.mp3",
+   "title": "Kalittokai",
+   "tamil": "கலித்தொகை",
+   "collection": "Eṭṭuttokai · Eight Anthologies",
+   "sizeMB": 92
+  },
+  {
+   "id": 10,
+   "file": "Audio files/Akananuru-  அகநானூறு.mp3",
+   "title": "Akanāṉūṟu",
+   "tamil": "அகநானூறு",
+   "collection": "Eṭṭuttokai · Eight Anthologies",
+   "sizeMB": 233
+  },
+  {
+   "id": 11,
+   "file": "Audio files/Purananuru-  புறநானூறு.mp3",
+   "title": "Puṟanāṉūṟu",
+   "tamil": "புறநானூறு",
+   "collection": "Eṭṭuttokai · Eight Anthologies",
+   "sizeMB": 122
+  },
+  {
+   "id": 12,
+   "file": "Audio files/Tirumurukarruppadai-   திருமுருகாற்றுப்படை.mp3",
+   "title": "Tirumurukāṟṟuppaṭai",
+   "tamil": "திருமுருகாற்றுப்படை",
+   "collection": "Pattuppāṭṭu · Ten Idylls",
+   "sizeMB": 44
+  },
+  {
+   "id": 13,
+   "file": "Audio files/Porunararruppadai- பொருநராற்றுப்படை.mp3",
+   "title": "Porunarāṟṟuppaṭai",
+   "tamil": "பொருநராற்றுப்படை",
+   "collection": "Pattuppāṭṭu · Ten Idylls",
+   "sizeMB": 37
+  },
+  {
+   "id": 14,
+   "file": "Audio files/Sirupanarruppadai-   சிறுபாணாற்றுப்படை.mp3",
+   "title": "Ciṟupāṇāṟṟuppaṭai",
+   "tamil": "சிறுபாணாற்றுப்படை",
+   "collection": "Pattuppāṭṭu · Ten Idylls",
+   "sizeMB": 39
+  },
+  {
+   "id": 15,
+   "file": "Audio files/Perumpanarruppadai-  பெரும்பாணாற்றுப்படை.mp3",
+   "title": "Perumpāṇāṟṟuppaṭai",
+   "tamil": "பெரும்பாணாற்றுப்படை",
+   "collection": "Pattuppāṭṭu · Ten Idylls",
+   "sizeMB": 56
+  }
+ ]
+}
